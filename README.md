@@ -1,5 +1,8 @@
 # RankFirst ATS — Intelligent AI-ATS Resume Architect (2027 Edition)
 
+**Live Hosted App:** https://rankfirst-ats-backend-production.up.railway.app  
+**GitHub Repository:** https://github.com/Syed-centem/rankfirst-ats
+
 RankFirst ATS is a production-ready, full-stack **Resume Builder, Legacy ATS Rescue Scanner, JD Gap-Consent Engine, and Job Application Tracker** built with **Spring Boot 3.2 (Java 17)**, **MySQL 8**, and **React 18 + Tailwind CSS**.
 
 Engineered to beat both **classic enterprise parsers** (Workday, Greenhouse, iCIMS, Oracle Taleo, Lever) and **2027 LLM semantic rankers**, while remaining completely free offline or optionally powered by your own **Google Gemini (`gemini-2.0-flash`)** or **OpenAI (`gpt-4o-mini`)** key.

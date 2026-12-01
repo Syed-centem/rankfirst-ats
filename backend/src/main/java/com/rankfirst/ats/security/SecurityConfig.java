@@ -52,6 +52,7 @@ public class SecurityConfig {
             )
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                .requestMatchers("/", "/index.html", "/assets/**", "/r/**", "/favicon.ico", "/*.svg", "/*.png").permitAll()
                 .requestMatchers("/api/auth/register", "/api/auth/login", "/api/auth/refresh", "/api/auth/send-verification", "/api/auth/verify-email").permitAll()
                 .requestMatchers("/api/templates/**").permitAll()
                 .requestMatchers("/api/roles/**").permitAll()
