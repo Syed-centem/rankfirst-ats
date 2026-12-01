@@ -1,0 +1,24 @@
+# Compiled & build artifacts
+backend/target/
+*.jar
+*.war
+*.class
+
+# Local machine secrets / overrides (NEVER commit)
+backend/src/main/resources/application-local.yml
+.env
+.env.local
+.env.*.local
+
+# Node / Frontend
+frontend/node_modules/
+frontend/dist/
+
+# Logs, OS & IDE
+*.log
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+tmp/
+nul
