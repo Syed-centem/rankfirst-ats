@@ -14,6 +14,10 @@ import {
   LayoutGrid,
   Wand2,
   FileCheck2,
+  Lock,
+  MailCheck,
+  Printer,
+  BarChart3,
 } from 'lucide-react';
 import ScoreGauge from '../components/ScoreGauge';
 import { rescueApi, extractErrorMessage } from '../api/client';
@@ -56,7 +60,7 @@ const PIPELINE_STEPS = [
   },
 ];
 
-export default function RescueLandingView({ onApplyRescuedProfile, onNavigate, onToast }) {
+export default function RescueLandingView({ onApplyRescuedProfile, onNavigate, onToast, user, onOpenAuth }) {
   const [auditResult, setAuditResult] = useState(null);
   const [rawText, setRawText] = useState('');
   const [selectedFile, setSelectedFile] = useState(null);
@@ -131,25 +135,25 @@ export default function RescueLandingView({ onApplyRescuedProfile, onNavigate, o
           <div className="relative z-10">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/15 border border-indigo-500/35 text-indigo-300 text-xs font-semibold mb-5">
               <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-              2027 Classic ATS + AI/LLM Semantic Ranker Architect
+              Production ATS Architect · AES-256 Encrypted · Verified Career Vault
             </div>
 
             <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-white leading-[1.12]">
-              Rescue Your Legacy Resume.{' '}
+              Beat Enterprise ATS Filters.{' '}
               <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 via-violet-300 to-emerald-400">
-                Rank #1 in Every ATS.
+                Land 3x More Interviews.
               </span>
             </h1>
 
             <p className="mt-4 text-sm sm:text-base text-slate-300 leading-relaxed max-w-2xl">
-              Upload any messy PDF or DOCX resume to uncover hidden Workday, Greenhouse, iCIMS, and Taleo parser
-              failures—then ethically close Job Description skill gaps, rewrite bullets with STAR metrics, and export
-              across 100+ verified single-column patterns.
+              Upload any legacy PDF or DOCX resume to uncover silent Workday, Greenhouse, iCIMS, and Taleo parser
+              failures—then ethically close Job Description gaps, rewrite bullets using Google XYZ &amp; STAR metrics,
+              and print lossless 1-page resumes across 100 recruiter-grade templates.
             </p>
 
             {/* ATS Trust Strip */}
             <div className="mt-5 flex flex-wrap items-center gap-1.5">
-              <span className="text-[11px] font-semibold text-slate-400 mr-1">Verified Against:</span>
+              <span className="text-[11px] font-semibold text-slate-400 mr-1">Engineered To Pass:</span>
               {ATS_VENDORS.map((vendor) => (
                 <span
                   key={vendor}
@@ -163,9 +167,9 @@ export default function RescueLandingView({ onApplyRescuedProfile, onNavigate, o
 
           <div className="mt-7 grid sm:grid-cols-3 gap-3 relative z-10">
             {[
-              { icon: ShieldCheck, title: '100 ATS-Safe Patterns', sub: '100% single-column linear XML/PDF' },
-              { icon: Zap, title: 'JD Gap-Consent Engine', sub: 'Ethical skill & bullet injection' },
-              { icon: FileCheck2, title: 'STAR + 5 Export Formats', sub: 'PDF, DOCX, TXT, LaTeX & JSON' },
+              { icon: ShieldCheck, title: 'AES-256 Encrypted Vault', sub: 'Zero-leak encrypted storage & real OTP' },
+              { icon: Zap, title: 'JD Match & XYZ AI Rewrite', sub: 'Ethical gap closure & instant scoring' },
+              { icon: FileCheck2, title: '100 Templates · 1-Page Fit', sub: 'Exact print parity + PDF, DOCX & LaTeX' },
             ].map(({ icon: Icon, title, sub }) => (
               <div key={title} className="rounded-2xl bg-slate-900/75 border border-white/10 p-3.5 studio-card-hover">
                 <div className="w-7 h-7 rounded-lg bg-indigo-500/15 border border-indigo-500/30 flex items-center justify-center mb-2">
@@ -178,24 +182,34 @@ export default function RescueLandingView({ onApplyRescuedProfile, onNavigate, o
           </div>
 
           <div className="mt-7 flex flex-wrap gap-3 relative z-10">
-            <button
-              onClick={() => onNavigate('master-profile')}
-              className="px-5 py-3 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white text-sm font-bold inline-flex items-center gap-2 transition shadow-lg shadow-indigo-600/30"
-            >
-              Start Instant Sandbox Builder (No Sign-Up)
-              <ArrowRight className="w-4 h-4" />
-            </button>
+            {!user && onOpenAuth ? (
+              <button
+                onClick={onOpenAuth}
+                className="px-5 py-3 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white text-sm font-bold inline-flex items-center gap-2 transition shadow-lg shadow-indigo-600/30"
+              >
+                Create Free Verified Account
+                <ArrowRight className="w-4 h-4" />
+              </button>
+            ) : (
+              <button
+                onClick={() => onNavigate('master-profile')}
+                className="px-5 py-3 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white text-sm font-bold inline-flex items-center gap-2 transition shadow-lg shadow-indigo-600/30"
+              >
+                Open My Encrypted Profile Builder
+                <ArrowRight className="w-4 h-4" />
+              </button>
+            )}
             <button
               onClick={() => onNavigate('jd-studio')}
               className="px-5 py-3 rounded-xl bg-emerald-600/90 hover:bg-emerald-500 text-white text-sm font-bold inline-flex items-center gap-2 transition"
             >
-              Launch JD Gap &amp; Consent Studio
+              Launch JD Match Studio
             </button>
             <button
               onClick={() => onNavigate('templates')}
               className="px-5 py-3 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-100 border border-white/10 text-sm font-semibold transition"
             >
-              Explore 100 ATS Templates
+              Browse 100 ATS Templates
             </button>
           </div>
         </motion.div>
@@ -214,7 +228,7 @@ export default function RescueLandingView({ onApplyRescuedProfile, onNavigate, o
                 Instant Resume Rescue Scanner
               </h2>
               <span className="px-2 py-0.5 rounded-full text-[10px] font-mono bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
-                GUEST READY
+                LIVE AUDIT
               </span>
             </div>
             <p className="text-xs text-slate-400 mt-1">
@@ -475,6 +489,87 @@ Software Engineering Intern — WebSpark Solutions
               </pre>
             )}
           </div>
+        </div>
+      </section>
+
+      {/* SaaS Value Pillars & Promotion Showcase */}
+      <section className="studio-panel studio-glow-border rounded-3xl p-6 sm:p-8 space-y-6">
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 border-b border-white/10 pb-5">
+          <div>
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[11px] font-bold uppercase tracking-wider mb-2">
+              <Sparkles className="w-3.5 h-3.5" /> Why Top Engineers &amp; Graduates Switch to RankFirst ATS
+            </span>
+            <h2 className="text-xl sm:text-2xl font-extrabold text-white">
+              One Secure Workspace From Legacy Resume Rescue to Signed Offer
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-400 mt-1 max-w-3xl">
+              Built for real job hunts: verified email ownership, AES-256 encrypted career data, pixel-accurate 1-page printing, and recruiter link analytics.
+            </p>
+          </div>
+          {!user && onOpenAuth && (
+            <button
+              onClick={onOpenAuth}
+              className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-xs font-bold inline-flex items-center gap-2 shrink-0 transition shadow-lg shadow-emerald-600/20"
+            >
+              Verify Email &amp; Claim Free Vault
+              <ArrowRight className="w-4 h-4" />
+            </button>
+          )}
+        </div>
+
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {[
+            {
+              icon: Lock,
+              color: 'text-emerald-400',
+              bg: 'bg-emerald-500/10 border-emerald-500/25',
+              title: 'AES-256-GCM Vault Encryption',
+              desc: 'Your phone number, career history, education, and project records are encrypted at rest inside MySQL and strictly protected by CSP & HSTS headers.',
+            },
+            {
+              icon: MailCheck,
+              color: 'text-sky-400',
+              bg: 'bg-sky-500/10 border-sky-500/25',
+              title: 'Real Email OTP Verification',
+              desc: 'Every new account verifies real inbox ownership via a time-limited 6-digit OTP code with brute-force cooldowns and JWT token rotation.',
+            },
+            {
+              icon: Printer,
+              color: 'text-indigo-400',
+              bg: 'bg-indigo-500/10 border-indigo-500/25',
+              title: 'Lossless 1-Page Print Parity',
+              desc: 'What you see on the live paper canvas is what prints to PDF—no clipped lines, no blank half-pages, and zero watermark headers or footers.',
+            },
+            {
+              icon: Target,
+              color: 'text-amber-400',
+              bg: 'bg-amber-500/10 border-amber-500/25',
+              title: 'Real JD Match & Google XYZ AI',
+              desc: 'Paste any company Job Description to uncover missing required skills, approve additions ethically, and rewrite weak bullets into quantified XYZ wins.',
+            },
+            {
+              icon: LayoutGrid,
+              color: 'text-violet-400',
+              bg: 'bg-violet-500/10 border-violet-500/25',
+              title: '100 Verified Templates (10 Layouts)',
+              desc: 'Switch seamlessly across classic Ivy League single-column, technical grids, clean split headers, and India/US/UK/EU formatting presets.',
+            },
+            {
+              icon: BarChart3,
+              color: 'text-rose-400',
+              bg: 'bg-rose-500/10 border-rose-500/25',
+              title: 'Trackable /r/:slug & Job Kanban',
+              desc: 'Publish live web resumes with recruiter view analytics and organize Saved, Applied, Interviewing, and Offer roles against exact tailored versions.',
+            },
+          ].map(({ icon: Icon, color, bg, title, desc }) => (
+            <div key={title} className="rounded-2xl bg-slate-900/75 border border-white/10 p-4 space-y-2 studio-card-hover">
+              <div className={`w-8 h-8 rounded-lg border flex items-center justify-center ${bg}`}>
+                <Icon className={`w-4 h-4 ${color}`} />
+              </div>
+              <h3 className="text-sm font-bold text-white">{title}</h3>
+              <p className="text-xs text-slate-400 leading-relaxed">{desc}</p>
+            </div>
+          ))}
         </div>
       </section>
     </div>

@@ -231,7 +231,7 @@ export default function LivePaperCanvas({
 
   const handlePublishWebResume = async () => {
     if (!user) {
-      onToast?.('Sign in first (or click "1-Click Demo Login") to publish a trackable /r/:slug link!', 'error');
+      onToast?.('Sign in or create a verified account to publish a trackable /r/:slug link!', 'error');
       return;
     }
     setPublishing(true);

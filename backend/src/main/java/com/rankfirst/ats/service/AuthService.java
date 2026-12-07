@@ -8,12 +8,12 @@ import com.rankfirst.ats.exception.ApiException;
 import com.rankfirst.ats.repository.EmailVerificationRepository;
 import com.rankfirst.ats.repository.MasterProfileRepository;
 import com.rankfirst.ats.repository.UserRepository;
+import com.rankfirst.ats.security.AuthRateLimitService;
 import com.rankfirst.ats.security.InputSanitizer;
 import com.rankfirst.ats.security.JwtService;
 import com.rankfirst.ats.security.LoginAttemptService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -39,10 +39,9 @@ public class AuthService {
     private final JwtService jwtService;
     private final AuthenticationManager authenticationManager;
     private final LoginAttemptService loginAttemptService;
+    private final AuthRateLimitService authRateLimitService;
+    private final EmailDispatchService emailDispatchService;
     private final InputSanitizer inputSanitizer;
-
-    @Value("${app.auth.dev-otp-preview:true}")
-    private boolean devOtpPreview;
 
     private static final SecureRandom SECURE_RANDOM = new SecureRandom();
     private static final long OTP_TTL_SECONDS = 600;
@@ -59,6 +58,12 @@ public class AuthService {
         if (userRepository.existsByEmail(email)) {
             throw new ApiException(HttpStatus.CONFLICT, "EMAIL_EXISTS", "This email is already registered. Please sign in instead.");
         }
+        if (!emailDispatchService.isConfigured()) {
+            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "EMAIL_SERVICE_NOT_CONFIGURED",
+                    "Email verification is currently unavailable: outbound email provider is not configured on this server.");
+        }
+
+        authRateLimitService.checkOtpSendAllowed(email);
 
         String otp = String.format("%06d", SECURE_RANDOM.nextInt(1_000_000));
         EmailVerification verification = verificationRepository.findByEmail(email)
@@ -71,14 +76,14 @@ public class AuthService {
         verification.setVerifiedAt(null);
         verificationRepository.save(verification);
 
-        log.info("RankFirst Email Verification OTP issued for {} (valid {}s)", email, OTP_TTL_SECONDS);
+        emailDispatchService.sendVerificationOtp(email, otp, OTP_TTL_SECONDS / 60);
 
         return AuthDtos.EmailVerificationResponse.builder()
                 .email(email)
                 .verified(false)
-                .message("6-digit verification code generated. Enter it to verify your email.")
+                .deliveryConfigured(true)
+                .message("A 6-digit verification code has been sent to " + email + ". Check your inbox or spam folder.")
                 .expiresInSeconds(OTP_TTL_SECONDS)
-                .devOtpPreview(devOtpPreview ? otp : null)
                 .build();
     }
 
@@ -112,6 +117,7 @@ public class AuthService {
         return AuthDtos.EmailVerificationResponse.builder()
                 .email(email)
                 .verified(true)
+                .deliveryConfigured(emailDispatchService.isConfigured())
                 .message("Email verified successfully! You can now complete registration.")
                 .expiresInSeconds(0)
                 .build();
@@ -177,8 +183,13 @@ public class AuthService {
         profileRepository.save(profile);
 
         verificationRepository.delete(verification);
+        emailDispatchService.sendWelcomeEmail(email, safeName);
 
-        return buildAuthResponse(user);
+        return buildAuthResponse(
+                user,
+                true,
+                "Welcome to RankFirst ATS, " + safeName + "! Your email is verified and your AES-256 encrypted career vault is ready."
+        );
     }
 
     public AuthDtos.AuthResponse login(AuthDtos.LoginRequest req) {
@@ -198,7 +209,7 @@ public class AuthService {
             throw new ApiException(HttpStatus.FORBIDDEN, "EMAIL_NOT_VERIFIED",
                     "Please verify your email address before signing in.");
         }
-        return buildAuthResponse(user);
+        return buildAuthResponse(user, false, null);
     }
 
     public AuthDtos.AuthResponse refresh(AuthDtos.RefreshTokenRequest req) {
@@ -212,7 +223,7 @@ public class AuthService {
         if (user.getTokenVersion() != tokenVersion) {
             throw new ApiException(HttpStatus.UNAUTHORIZED, "TOKEN_REVOKED", "Session was revoked. Please sign in again.");
         }
-        return buildAuthResponse(user);
+        return buildAuthResponse(user, false, null);
     }
 
     @Transactional
@@ -224,13 +235,15 @@ public class AuthService {
         });
     }
 
-    private AuthDtos.AuthResponse buildAuthResponse(User user) {
+    private AuthDtos.AuthResponse buildAuthResponse(User user, boolean newRegistration, String welcomeMessage) {
         String access = jwtService.generateAccessToken(user.getId(), user.getEmail(), user.getTokenVersion());
         String refresh = jwtService.generateRefreshToken(user.getId(), user.getEmail(), user.getTokenVersion());
         return AuthDtos.AuthResponse.builder()
                 .accessToken(access)
                 .refreshToken(refresh)
                 .tokenType("Bearer")
+                .newRegistration(newRegistration)
+                .welcomeMessage(welcomeMessage)
                 .user(AuthDtos.UserInfo.builder()
                         .id(user.getId())
                         .fullName(user.getFullName())

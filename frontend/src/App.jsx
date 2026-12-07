@@ -24,7 +24,7 @@ import PublicResumeView from './views/PublicResumeView';
 import AuthModal from './components/AuthModal';
 import InterviewPrepDrawer from './components/InterviewPrepDrawer';
 import AiSettingsModal from './components/AiSettingsModal';
-import { DEFAULT_GUEST_PROFILE } from './data/defaultProfile';
+import { DEFAULT_GUEST_PROFILE, EMPTY_BLANK_PROFILE } from './data/defaultProfile';
 import { TEMPLATES_REGISTRY } from './data/templatesRegistry';
 import { authApi, profileApi, templatesApi } from './api/client';
 
@@ -78,6 +78,7 @@ export default function App() {
   });
   const [loadedResumeContent, setLoadedResumeContent] = useState(null);
   const [authOpen, setAuthOpen] = useState(false);
+  const [welcomeBanner, setWelcomeBanner] = useState(null);
   const [toast, setToast] = useState(null);
   const [vaultRefreshKey, setVaultRefreshKey] = useState(0);
   const [prepModal, setPrepModal] = useState({ open: false, jdMeta: null, missingKeywords: [] });
@@ -165,6 +166,7 @@ export default function App() {
     localStorage.removeItem('rf_refresh_token');
     localStorage.removeItem('rf_user');
     setUser(null);
+    setWelcomeBanner(null);
     setProfile(DEFAULT_GUEST_PROFILE);
     setLoadedResumeContent(null);
     showToast('Signed out & session tokens revoked securely.', 'info');
@@ -290,7 +292,7 @@ export default function App() {
                 className="px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-xs font-bold text-white inline-flex items-center gap-1.5 transition shadow-md shadow-indigo-600/30 ring-1 ring-white/15"
               >
                 <LogIn className="w-3.5 h-3.5" />
-                Sign In / Demo
+                Sign In / Register
               </button>
             )}
           </div>
@@ -317,6 +319,59 @@ export default function App() {
 
       {/* Main Content */}
       <main className="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+        <AnimatePresence>
+          {welcomeBanner && (
+            <motion.div
+              initial={{ opacity: 0, y: -10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -10 }}
+              className="mb-6 rounded-2xl border border-emerald-500/40 bg-gradient-to-r from-emerald-950/70 via-slate-900/95 to-indigo-950/70 p-5 sm:p-6 shadow-2xl shadow-emerald-950/30"
+            >
+              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <div className="space-y-1.5">
+                  <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-[11px] font-bold">
+                    <Sparkles className="w-3.5 h-3.5" />
+                    Email Verified &amp; AES-256 Encrypted Vault Activated
+                  </div>
+                  <h2 className="text-lg sm:text-xl font-extrabold text-white">
+                    Welcome to RankFirst ATS, {welcomeBanner.fullName}!
+                  </h2>
+                  <p className="text-xs sm:text-sm text-slate-300 max-w-2xl">
+                    {welcomeBanner.message ||
+                      'Your career vault is encrypted at rest and ready. Start by scanning an old PDF resume, editing your Master Profile, or choosing one of 100 ATS templates.'}
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  <button
+                    onClick={() => {
+                      setActiveView('master-profile');
+                      setWelcomeBanner(null);
+                    }}
+                    className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition"
+                  >
+                    Build Master Profile
+                  </button>
+                  <button
+                    onClick={() => {
+                      setActiveView('templates');
+                      setWelcomeBanner(null);
+                    }}
+                    className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition"
+                  >
+                    Browse 100 Templates
+                  </button>
+                  <button
+                    onClick={() => setWelcomeBanner(null)}
+                    className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold transition"
+                  >
+                    Dismiss
+                  </button>
+                </div>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
         <AnimatePresence mode="wait">
           <motion.div
             key={activeView}
@@ -330,6 +385,8 @@ export default function App() {
                 onApplyRescuedProfile={(p) => setProfile(p)}
                 onNavigate={setActiveView}
                 onToast={showToast}
+                user={user}
+                onOpenAuth={() => setAuthOpen(true)}
               />
             )}
             {activeView === 'master-profile' && (
@@ -396,9 +453,30 @@ export default function App() {
       <AuthModal
         isOpen={authOpen}
         onClose={() => setAuthOpen(false)}
-        onAuthSuccess={(u) => {
+        onAuthSuccess={(u, meta) => {
           setUser(u);
-          showToast(`Welcome back, ${u.fullName}!`, 'success');
+          if (meta?.newRegistration) {
+            setProfile({
+              ...EMPTY_BLANK_PROFILE,
+              personalInfo: {
+                ...EMPTY_BLANK_PROFILE.personalInfo,
+                fullName: u.fullName || '',
+                email: u.email || '',
+                headline: u.targetRole || '',
+              },
+              targetRole: u.targetRole || 'Software Engineer',
+              experienceLevel: u.experienceLevel || 'STUDENT_FRESHER',
+            });
+            setWelcomeBanner({
+              fullName: u.fullName,
+              targetRole: u.targetRole,
+              message: meta.welcomeMessage,
+            });
+            showToast(meta.welcomeMessage || `Welcome to RankFirst ATS, ${u.fullName}!`, 'success');
+          } else {
+            setWelcomeBanner(null);
+            showToast(`Welcome back, ${u.fullName}!`, 'success');
+          }
         }}
       />
 

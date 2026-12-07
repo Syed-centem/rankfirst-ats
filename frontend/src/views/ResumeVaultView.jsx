@@ -78,7 +78,7 @@ export default function ResumeVaultView({ user, onOpenAuth, onToast, refreshKey,
           onClick={onOpenAuth}
           className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold transition"
         >
-          Sign In / Try 1-Click Demo Account
+          Sign In / Create Verified Account
         </button>
       </div>
     );

@@ -11,7 +11,7 @@ Engineered to beat both **classic enterprise parsers** (Workday, Greenhouse, iCI
 
 ## Project Screenshots
 
-### 1. Instant Rescue Scanner & Diagnostic ATS Audit (Guest Ready)
+### 1. Instant Rescue Scanner & Diagnostic ATS Audit (Production SaaS Showcase)
 ![RankFirst ATS Rescue Scanner](docs/screenshots/01-rescue-scanner.png)
 
 ### 2. Split-Screen Master Profile Studio, Live Score & Real-Time Paper Canvas
@@ -52,7 +52,7 @@ Engineered to beat both **classic enterprise parsers** (Workday, Greenhouse, iCI
 
 ## Tech Stack & Architecture
 
-- **Backend (`/backend`):** Java 17, Spring Boot 3.2.5, Spring Security (JWT Access + Refresh Rotation, `tokenVersion` revocation, Email OTP Verification, Brute-Force Protection), Spring Data JPA, MySQL 8.x, Apache PDFBox, Apache POI (`XWPF`), OpenPDF.
+- **Backend (`/backend`):** Java 17, Spring Boot 3.2.5, Spring Security (JWT Access + Refresh Rotation, `tokenVersion` revocation, AES-256-GCM PII Encryption at Rest, CSP/HSTS/Cache-Control Security Headers, Real Email OTP Verification via SMTP / Resend, Rate Limiting & Brute-Force Protection), Spring Data JPA, MySQL 8.x, Apache PDFBox, Apache POI (`XWPF`), OpenPDF.
 - **Frontend (`/frontend`):** React 18, Vite 7, Tailwind CSS, Framer Motion, Lucide React, Recharts, Axios.
 
 ---
@@ -85,9 +85,19 @@ npm install
 npm run dev
 ```
 
-### Demo Credentials
-- **Email:** `demo@rankfirst.ai`
-- **Password:** `Demo@123` (or click **Sign In / Demo → 1-Click Demo Login**)
+### Real Email OTP & Security Environment Variables
+Configure at least one outbound email provider plus production secrets (either as environment variables or in `application-local.yml`):
+- **Option A — Resend HTTPS API (Recommended on cloud PaaS):**
+  - `RESEND_API_KEY=re_xxxxxxxxx`
+  - `MAIL_FROM=RankFirst ATS <noreply@yourdomain.com>` (optional, defaults to `onboarding@resend.dev` for verified sender tests)
+- **Option B — SMTP (Gmail App Password or custom TLS SMTP):**
+  - `MAIL_HOST=smtp.gmail.com` (default)
+  - `MAIL_PORT=587` (default)
+  - `MAIL_USERNAME=you@gmail.com`
+  - `MAIL_PASSWORD=your_16_char_app_password`
+- **Encryption & JWT Secrets:**
+  - `JWT_SECRET=<strong-random-64-char-secret>`
+  - `ENCRYPTION_KEY=<strong-random-aes256-seed>` (optional; derives from `JWT_SECRET` if omitted)
 
 ---
 

@@ -24,7 +24,7 @@ public class MasterProfile {
     @Column(length = 200)
     private String headline;
 
-    @Column(length = 50)
+    @Column(length = 512)
     private String phone;
 
     @Column(length = 120)

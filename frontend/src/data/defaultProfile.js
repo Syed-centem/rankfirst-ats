@@ -25,15 +25,15 @@ export const EMPTY_BLANK_PROFILE = {
 
 export const DEFAULT_GUEST_PROFILE = {
   personalInfo: {
-    fullName: 'Syed Junaid Hussain',
-    email: 'syed.junaid@rankfirst.ai',
+    fullName: 'Alex Rivera',
+    email: 'alex.rivera@example.com',
     headline: 'Java Full Stack Developer | Spring Boot, React & MySQL',
-    phone: '+91 1234567890',
+    phone: '+91 98110 24567',
     location: 'Bengaluru, India',
-    linkedinUrl: 'https://linkedin.com/in/syed-junaid-hussain',
-    githubUrl: 'https://github.com/syed-junaid-hussain',
-    portfolioUrl: 'https://syedjunaidhussain.dev',
-    leetcodeUrl: 'https://leetcode.com/u/syed_junaid_dsa',
+    linkedinUrl: 'https://linkedin.com/in/alex-rivera-dev',
+    githubUrl: 'https://github.com/alex-rivera-dev',
+    portfolioUrl: 'https://alexrivera.dev',
+    leetcodeUrl: 'https://leetcode.com/u/alex_rivera_dsa',
   },
   targetRole: 'Java Full Stack Developer',
   experienceLevel: 'STUDENT_FRESHER',
@@ -46,7 +46,7 @@ export const DEFAULT_GUEST_PROFILE = {
   ],
   experience: [
     {
-      company: 'FinPulse Technologies',
+      company: 'CloudScale Systems',
       title: 'Software Engineering Intern',
       location: 'Bengaluru, India',
       startDate: 'May 2026',
@@ -62,7 +62,7 @@ export const DEFAULT_GUEST_PROFILE = {
     {
       name: 'CloudLedger Expense & Invoice Engine',
       roleOrTechStack: 'Java 17, Spring Boot, MySQL, React, JWT',
-      link: 'https://github.com/syed-junaid-hussain/cloudledger',
+      link: 'https://github.com/alex-rivera-dev/cloudledger',
       duration: '',
       bullets: [
         'Architected a full-stack multi-tenant expense platform handling 5,000+ monthly transactions with stateless JWT security.',

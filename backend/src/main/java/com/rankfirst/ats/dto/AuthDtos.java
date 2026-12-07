@@ -39,7 +39,7 @@ public class AuthDtos {
         private boolean verified;
         private String message;
         private long expiresInSeconds;
-        private String devOtpPreview;
+        private boolean deliveryConfigured;
     }
 
     @Data
@@ -98,6 +98,8 @@ public class AuthDtos {
         private String refreshToken;
         private String tokenType;
         private UserInfo user;
+        private boolean newRegistration;
+        private String welcomeMessage;
     }
 
     @Data

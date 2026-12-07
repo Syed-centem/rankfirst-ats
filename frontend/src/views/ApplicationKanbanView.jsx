@@ -123,13 +123,13 @@ export default function ApplicationKanbanView({ user, onOpenAuth, onToast }) {
         <Lock className="w-10 h-10 text-indigo-400 mx-auto" />
         <h2 className="text-lg font-bold text-white">Application Kanban Tracker & Recruiter Link Analytics</h2>
         <p className="text-xs text-slate-400 leading-relaxed">
-          Sign in (or use 1-Click Demo Login) to track applications across Saved, Applied, Interviewing, and Offer — linked to exact resume versions, cover letters, and live `/r/:slug` recruiter view counts.
+          Sign in or create a verified account to track applications across Saved, Applied, Interviewing, and Offer — linked to exact resume versions, cover letters, and live `/r/:slug` recruiter view counts.
         </p>
         <button
           onClick={onOpenAuth}
           className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-bold text-white"
         >
-          Sign In / 1-Click Demo Login
+          Sign In / Create Verified Account
         </button>
       </div>
     );

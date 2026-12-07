@@ -1,15 +1,12 @@
 package com.rankfirst.ats.seed;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.rankfirst.ats.dto.EngineDtos;
-import com.rankfirst.ats.dto.ResumeDtos;
-import com.rankfirst.ats.entity.*;
-import com.rankfirst.ats.repository.*;
-import com.rankfirst.ats.service.MasterProfileService;
-import com.rankfirst.ats.service.TailoredResumeService;
+import com.rankfirst.ats.entity.ResumeTemplate;
+import com.rankfirst.ats.entity.RoleGuide;
+import com.rankfirst.ats.repository.ResumeTemplateRepository;
+import com.rankfirst.ats.repository.RoleGuideRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.CommandLineRunner;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
@@ -21,19 +18,12 @@ public class DataSeeder implements CommandLineRunner {
 
     private final ResumeTemplateRepository templateRepository;
     private final RoleGuideRepository roleGuideRepository;
-    private final UserRepository userRepository;
-    private final TailoredResumeVersionRepository versionRepository;
-    private final JobApplicationRepository jobApplicationRepository;
-    private final MasterProfileService masterProfileService;
-    private final TailoredResumeService tailoredResumeService;
-    private final PasswordEncoder passwordEncoder;
     private final ObjectMapper objectMapper;
 
     @Override
     public void run(String... args) throws Exception {
         seed100Templates();
         seed12RoleGuides();
-        seedDemoUserAndVault();
     }
 
     private void seed100Templates() {
@@ -215,226 +205,5 @@ public class DataSeeder implements CommandLineRunner {
                 .actionVerbsJson(objectMapper.writeValueAsString(verbs))
                 .bulletTemplatesJson(objectMapper.writeValueAsString(bullets))
                 .build();
-    }
-
-    private void seedDemoUserAndVault() {
-        var existingOpt = userRepository.findByEmail("demo@rankfirst.ai");
-        if (existingOpt.isPresent()) {
-            User existing = existingOpt.get();
-            boolean userDirty = false;
-            if ("Aarav Sharma".equals(existing.getFullName())) {
-                existing.setFullName("Syed Junaid Hussain");
-                userDirty = true;
-            }
-            if (!existing.isEmailVerified()) {
-                existing.setEmailVerified(true);
-                userDirty = true;
-            }
-            if (userDirty) {
-                userRepository.save(existing);
-            }
-            ResumeDtos.MasterProfileDto existingProfile = masterProfileService.getProfile(existing.getId());
-            boolean changed = false;
-            if (existingProfile.getPersonalInfo() != null) {
-                var info = existingProfile.getPersonalInfo();
-                if ("Aarav Sharma".equals(info.getFullName())) {
-                    info.setFullName("Syed Junaid Hussain");
-                    changed = true;
-                }
-                if ("+91 98765 43210".equals(info.getPhone()) || "1234567890".equals(info.getPhone())) {
-                    info.setPhone("+91 1234567890");
-                    changed = true;
-                }
-                if ("https://linkedin.com/in/aarav-sharma-dev".equals(info.getLinkedinUrl())) {
-                    info.setLinkedinUrl("https://linkedin.com/in/syed-junaid-hussain");
-                    info.setGithubUrl("https://github.com/syed-junaid-hussain");
-                    info.setPortfolioUrl("https://syedjunaidhussain.dev");
-                    info.setLeetcodeUrl("https://leetcode.com/u/syed_junaid_dsa");
-                    changed = true;
-                }
-            }
-            if (existingProfile.getProjects() != null) {
-                for (var proj : existingProfile.getProjects()) {
-                    if ("Jan 2025 - Apr 2025".equals(proj.getDuration()) || "Aug 2024 - Dec 2024".equals(proj.getDuration())) {
-                        proj.setDuration("");
-                        changed = true;
-                    }
-                }
-            }
-            if (existingProfile.getCertifications() != null) {
-                for (var cert : existingProfile.getCertifications()) {
-                    if ("2025".equals(cert.getDate())) {
-                        cert.setDate("");
-                        changed = true;
-                    }
-                }
-            }
-            if (changed) {
-                masterProfileService.saveProfile(existing.getId(), existingProfile);
-            }
-            for (TailoredResumeVersion v : versionRepository.findByUserIdOrderByCreatedAtDesc(existing.getId())) {
-                String json = v.getTailoredContentJson();
-                if (json != null && (json.contains("Aarav Sharma") || json.contains("+91 98765 43210") || json.contains("\"phone\":\"1234567890\""))) {
-                    v.setTailoredContentJson(json
-                            .replace("Aarav Sharma", "Syed Junaid Hussain")
-                            .replace("+91 98765 43210", "+91 1234567890")
-                            .replace("\"phone\":\"1234567890\"", "\"phone\":\"+91 1234567890\"")
-                            .replace("aarav-sharma-dev", "syed-junaid-hussain")
-                            .replace("aaravsharma.dev", "syedjunaidhussain.dev")
-                            .replace("aarav_dsa", "syed_junaid_dsa"));
-                    versionRepository.save(v);
-                }
-            }
-            seedDemoKanbanApplications(existing.getId());
-            return;
-        }
-
-        User demo = User.builder()
-                .fullName("Syed Junaid Hussain")
-                .email("demo@rankfirst.ai")
-                .passwordHash(passwordEncoder.encode("Demo@123"))
-                .targetRole("Java Full Stack Developer")
-                .experienceLevel("STUDENT_FRESHER")
-                .emailVerified(true)
-                .build();
-        demo = userRepository.save(demo);
-
-        ResumeDtos.MasterProfileDto profile = ResumeDtos.MasterProfileDto.builder()
-                .personalInfo(ResumeDtos.PersonalInfo.builder()
-                        .fullName("Syed Junaid Hussain")
-                        .email("demo@rankfirst.ai")
-                        .headline("Java Full Stack Developer | Spring Boot, React & MySQL")
-                        .phone("+91 1234567890")
-                        .location("Bengaluru, India")
-                        .linkedinUrl("https://linkedin.com/in/syed-junaid-hussain")
-                        .githubUrl("https://github.com/syed-junaid-hussain")
-                        .portfolioUrl("https://syedjunaidhussain.dev")
-                        .leetcodeUrl("https://leetcode.com/u/syed_junaid_dsa")
-                        .build())
-                .targetRole("Java Full Stack Developer")
-                .experienceLevel("STUDENT_FRESHER")
-                .summaryText("Computer Science undergraduate and Java Full Stack Developer experienced in engineering RESTful Spring Boot microservices, React 18 interfaces, and indexed MySQL databases with clean layered architecture.")
-                .technicalSkills(List.of(
-                        ResumeDtos.SkillGroup.builder().category("Backend & Languages").skills(List.of("Java 17", "Spring Boot", "Spring Security", "Hibernate / JPA", "SQL")).build(),
-                        ResumeDtos.SkillGroup.builder().category("Frontend & Web").skills(List.of("React", "JavaScript", "Tailwind CSS", "HTML5", "CSS3")).build(),
-                        ResumeDtos.SkillGroup.builder().category("Databases & Tooling").skills(List.of("MySQL", "Git", "Maven", "Postman", "RESTful APIs")).build()
-                ))
-                .experience(List.of(
-                        ResumeDtos.ExperienceItem.builder()
-                                .title("Software Engineering Intern")
-                                .company("FinPulse Technologies")
-                                .location("Bengaluru, India")
-                                .startDate("May 2026")
-                                .endDate("Aug 2026")
-                                .current(false)
-                                .bullets(List.of(
-                                        "Engineered 12+ Spring Boot RESTful APIs with Bean Validation and JWT authentication for merchant onboarding, reducing onboarding time by 32%.",
-                                        "Optimized MySQL reporting queries using composite indexes, improving dashboard API response times from 640ms to 145ms."
-                                ))
-                                .build()
-                ))
-                .projects(List.of(
-                        ResumeDtos.ProjectItem.builder()
-                                .name("CloudLedger Expense & Invoice Engine")
-                                .roleOrTechStack("Java 17, Spring Boot, MySQL, React, JWT")
-                                .link("https://github.com/syed-junaid-hussain/cloudledger")
-                                .duration("")
-                                .bullets(List.of(
-                                        "Architected a full-stack multi-tenant expense platform handling 5,000+ monthly transactions with stateless JWT security.",
-                                        "Built interactive React analytics dashboards with Axios interceptors and automated PDF invoice generation."
-                                ))
-                                .build(),
-                        ResumeDtos.ProjectItem.builder()
-                                .name("EduTrack Campus Placement Portal")
-                                .roleOrTechStack("Spring Boot, Hibernate / JPA, React, Tailwind CSS")
-                                .link("https://github.com/syed-junaid-hussain/edutrack")
-                                .duration("")
-                                .bullets(List.of(
-                                        "Developed role-based eligibility screening workflows used by 450+ students and 18 campus recruiters."
-                                ))
-                                .build()
-                ))
-                .education(List.of(
-                        ResumeDtos.EducationItem.builder()
-                                .institution("National Institute of Technology")
-                                .degree("B.Tech")
-                                .fieldOfStudy("Computer Science & Engineering")
-                                .location("India")
-                                .startDate("2022")
-                                .endDate("2026")
-                                .gpaOrScore("8.84 / 10.0 CGPA")
-                                .build()
-                ))
-                .certifications(List.of(
-                        ResumeDtos.CertificationItem.builder()
-                                .name("Oracle Certified Foundations Associate — Java")
-                                .issuer("Oracle")
-                                .date("")
-                                .build()
-                ))
-                .achievements(List.of(
-                        "Solved 350+ Data Structures & Algorithms problems across LeetCode and GeeksforGeeks.",
-                        "Finalist at Smart India Hackathon among 180+ competing engineering teams."
-                ))
-                .build();
-
-        masterProfileService.saveProfile(demo.getId(), profile);
-
-        ResumeTemplate firstTpl = templateRepository.findByTemplateCode("TPL-01").orElse(null);
-        if (firstTpl != null) {
-            EngineDtos.TailorBuildRequest seedBuild = new EngineDtos.TailorBuildRequest();
-            seedBuild.setTemplateId(firstTpl.getId());
-            seedBuild.setVersionTitle("SDE-1 Backend @ Razorpay");
-            seedBuild.setTargetJobTitle("Java Full Stack Developer");
-            seedBuild.setTargetCompany("Razorpay");
-            seedBuild.setJobDescriptionSource("TEXT");
-            seedBuild.setJobDescriptionText("Looking for a Java Full Stack Developer skilled in Java, Spring Boot, Spring Security, MySQL, RESTful APIs, React, Git, and System Design.");
-            seedBuild.setExperienceLevel("STUDENT_FRESHER");
-            seedBuild.setDecisions(List.of());
-            tailoredResumeService.buildAndOptionallySave(demo.getId(), seedBuild);
-        }
-        seedDemoKanbanApplications(demo.getId());
-    }
-
-    private void seedDemoKanbanApplications(Long userId) {
-        if (!jobApplicationRepository.findByUserIdOrderByUpdatedAtDesc(userId).isEmpty()) return;
-        Long firstVersionId = versionRepository.findByUserIdOrderByCreatedAtDesc(userId).stream()
-                .findFirst()
-                .map(TailoredResumeVersion::getId)
-                .orElse(null);
-
-        jobApplicationRepository.saveAll(List.of(
-                JobApplication.builder()
-                        .userId(userId)
-                        .company("Razorpay")
-                        .roleTitle("SDE-1 Backend (Java / Spring Boot)")
-                        .status("INTERVIEWING")
-                        .resumeVersionId(firstVersionId)
-                        .resumeVersionTitle("SDE-1 Backend @ Razorpay")
-                        .appliedDate("2026-11-22")
-                        .coverLetterText("Dear Razorpay Hiring Team, I am excited to apply for SDE-1 Backend with strong Java, Spring Boot, JWT security, and high-throughput SQL experience from CloudLedger.")
-                        .notes("Technical Round 1 scheduled this week; focus on REST idempotency and indexing.")
-                        .build(),
-                JobApplication.builder()
-                        .userId(userId)
-                        .company("Atlassian")
-                        .roleTitle("Software Engineer — New Grad 2027")
-                        .status("APPLIED")
-                        .resumeVersionId(firstVersionId)
-                        .resumeVersionTitle("SDE-1 Backend @ Razorpay")
-                        .appliedDate("2026-11-28")
-                        .coverLetterText("Tailored version focusing on multi-tenant Spring Boot microservices and React analytics.")
-                        .notes("Submitted via campus referral.")
-                        .build(),
-                JobApplication.builder()
-                        .userId(userId)
-                        .company("Swiggy")
-                        .roleTitle("Associate Software Engineer")
-                        .status("SAVED")
-                        .resumeVersionId(firstVersionId)
-                        .resumeVersionTitle("SDE-1 Backend @ Razorpay")
-                        .notes("Run JD Gap Analyzer before submitting.")
-                        .build()
-        ));
     }
 }

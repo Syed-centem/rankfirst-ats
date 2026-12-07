@@ -8,6 +8,7 @@ import com.rankfirst.ats.entity.User;
 import com.rankfirst.ats.exception.ApiException;
 import com.rankfirst.ats.repository.MasterProfileRepository;
 import com.rankfirst.ats.repository.UserRepository;
+import com.rankfirst.ats.security.DataEncryptionService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -24,6 +25,7 @@ public class MasterProfileService {
     private final UserRepository userRepository;
     private final ObjectMapper objectMapper;
     private final MasterProfileValidationService validationService;
+    private final DataEncryptionService encryptionService;
 
     public ResumeDtos.MasterProfileDto getProfile(Long userId) {
         User user = userRepository.findById(userId)
@@ -60,19 +62,19 @@ public class MasterProfileService {
                 : new ResumeDtos.PersonalInfo();
 
         profile.setHeadline(safeStr(info.getHeadline()));
-        profile.setPhone(safeStr(info.getPhone()));
+        profile.setPhone(encryptionService.encrypt(safeStr(info.getPhone())));
         profile.setLocation(safeStr(info.getLocation()));
         profile.setLinkedinUrl(safeStr(info.getLinkedinUrl()));
         profile.setGithubUrl(safeStr(info.getGithubUrl()));
         profile.setPortfolioUrl(safeStr(info.getPortfolioUrl()));
         profile.setLeetcodeUrl(safeStr(info.getLeetcodeUrl()));
-        profile.setSummaryText(safeStr(dto.getSummaryText()));
-        profile.setSkillsJson(writeJson(dto.getTechnicalSkills()));
-        profile.setEducationJson(writeJson(dto.getEducation()));
-        profile.setExperienceJson(writeJson(dto.getExperience()));
-        profile.setProjectsJson(writeJson(dto.getProjects()));
-        profile.setCertificationsJson(writeJson(dto.getCertifications()));
-        profile.setAchievementsJson(writeJson(dto.getAchievements()));
+        profile.setSummaryText(encryptionService.encrypt(safeStr(dto.getSummaryText())));
+        profile.setSkillsJson(encryptionService.encrypt(writeJson(dto.getTechnicalSkills())));
+        profile.setEducationJson(encryptionService.encrypt(writeJson(dto.getEducation())));
+        profile.setExperienceJson(encryptionService.encrypt(writeJson(dto.getExperience())));
+        profile.setProjectsJson(encryptionService.encrypt(writeJson(dto.getProjects())));
+        profile.setCertificationsJson(encryptionService.encrypt(writeJson(dto.getCertifications())));
+        profile.setAchievementsJson(encryptionService.encrypt(writeJson(dto.getAchievements())));
         profile.setLanguagesJson(writeJson(dto.getLanguages()));
         profile.setSectionOrderJson(writeJson(dto.getSectionOrder()));
 
@@ -100,7 +102,7 @@ public class MasterProfileService {
                 .fullName(user.getFullName())
                 .email(user.getEmail())
                 .headline(profile.getHeadline())
-                .phone(profile.getPhone())
+                .phone(encryptionService.decrypt(profile.getPhone()))
                 .location(profile.getLocation())
                 .linkedinUrl(profile.getLinkedinUrl())
                 .githubUrl(profile.getGithubUrl())
@@ -112,13 +114,13 @@ public class MasterProfileService {
                 .personalInfo(info)
                 .targetRole(user.getTargetRole())
                 .experienceLevel(user.getExperienceLevel())
-                .summaryText(profile.getSummaryText())
-                .technicalSkills(readJsonList(profile.getSkillsJson(), new TypeReference<>() {}))
-                .education(readJsonList(profile.getEducationJson(), new TypeReference<>() {}))
-                .experience(readJsonList(profile.getExperienceJson(), new TypeReference<>() {}))
-                .projects(readJsonList(profile.getProjectsJson(), new TypeReference<>() {}))
-                .certifications(readJsonList(profile.getCertificationsJson(), new TypeReference<>() {}))
-                .achievements(readJsonList(profile.getAchievementsJson(), new TypeReference<>() {}))
+                .summaryText(encryptionService.decrypt(profile.getSummaryText()))
+                .technicalSkills(readJsonList(encryptionService.decrypt(profile.getSkillsJson()), new TypeReference<>() {}))
+                .education(readJsonList(encryptionService.decrypt(profile.getEducationJson()), new TypeReference<>() {}))
+                .experience(readJsonList(encryptionService.decrypt(profile.getExperienceJson()), new TypeReference<>() {}))
+                .projects(readJsonList(encryptionService.decrypt(profile.getProjectsJson()), new TypeReference<>() {}))
+                .certifications(readJsonList(encryptionService.decrypt(profile.getCertificationsJson()), new TypeReference<>() {}))
+                .achievements(readJsonList(encryptionService.decrypt(profile.getAchievementsJson()), new TypeReference<>() {}))
                 .languages(readJsonList(profile.getLanguagesJson(), new TypeReference<>() {}))
                 .sectionOrder(readJsonList(profile.getSectionOrderJson(), new TypeReference<>() {}))
                 .updatedAt(profile.getUpdatedAt() != null ? profile.getUpdatedAt().toString() : null)

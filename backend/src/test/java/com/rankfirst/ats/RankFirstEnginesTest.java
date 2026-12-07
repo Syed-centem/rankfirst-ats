@@ -149,4 +149,31 @@ class RankFirstEnginesTest {
         assertTrue(outreachRes.getCoverLetter().contains("Razorpay"));
         assertTrue(outreachRes.getLinkedInColdDm().length() <= 300);
     }
+
+    @Test
+    void dataEncryptionOtpRateLimitAndRealEmailGuardWork() {
+        var encryption = new com.rankfirst.ats.security.DataEncryptionService("unit-test-aes-256-secret-seed-2027");
+        String sensitive = "+91 98110 24567 | Private PII & Career History";
+        String enc1 = encryption.encrypt(sensitive);
+        String enc2 = encryption.encrypt(sensitive);
+
+        assertTrue(enc1.startsWith("ENC:v1:"));
+        assertNotEquals(enc1, enc2);
+        assertFalse(enc1.contains("98110"));
+        assertEquals(sensitive, encryption.decrypt(enc1));
+        assertEquals(sensitive, encryption.decrypt(enc2));
+        assertEquals("legacy-plaintext-row", encryption.decrypt("legacy-plaintext-row"));
+
+        var limiter = new com.rankfirst.ats.security.AuthRateLimitService();
+        limiter.checkOtpSendAllowed("candidate@example.com");
+        var rateEx = assertThrows(com.rankfirst.ats.exception.ApiException.class,
+                () -> limiter.checkOtpSendAllowed("candidate@example.com"));
+        assertEquals("OTP_COOLDOWN_ACTIVE", rateEx.getCode());
+
+        var mailDispatch = new com.rankfirst.ats.service.EmailDispatchService(new ObjectMapper());
+        assertFalse(mailDispatch.isConfigured());
+        var mailEx = assertThrows(com.rankfirst.ats.exception.ApiException.class,
+                () -> mailDispatch.sendVerificationOtp("candidate@example.com", "123456", 10));
+        assertEquals("EMAIL_SERVICE_NOT_CONFIGURED", mailEx.getCode());
+    }
 }
