@@ -62,9 +62,9 @@ export default function App() {
   const [paperConfig, setPaperConfig] = useState(() => {
     try {
       const saved = localStorage.getItem('rf_paper_config');
-      return saved ? JSON.parse(saved) : { fitScale: 1.0, marginPx: 28, regionPreset: 'INDIA', customSectionTitles: {} };
+      return saved ? JSON.parse(saved) : { fitScale: 1.0, autoFit: true, marginPx: 28, regionPreset: 'INDIA', customSectionTitles: {} };
     } catch {
-      return { fitScale: 1.0, marginPx: 28, regionPreset: 'INDIA', customSectionTitles: {} };
+      return { fitScale: 1.0, autoFit: true, marginPx: 28, regionPreset: 'INDIA', customSectionTitles: {} };
     }
   });
   const [templates, setTemplates] = useState(TEMPLATES_REGISTRY);

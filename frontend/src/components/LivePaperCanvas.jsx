@@ -49,6 +49,7 @@ export default function LivePaperCanvas({
   const [publishing, setPublishing] = useState(false);
   const [publishedShare, setPublishedShare] = useState(null);
 
+  const autoFit = paperConfig?.autoFit !== false;
   const fitScale = paperConfig?.fitScale ?? 1.0;
   const pageMargin = paperConfig?.marginPx ?? 28;
   const regionPreset = paperConfig?.regionPreset || 'INDIA';
@@ -397,17 +398,31 @@ export default function LivePaperCanvas({
         {showAdjusters && (
           <div className="pt-2 border-t border-white/10 grid sm:grid-cols-3 gap-3 text-[11px] text-slate-300">
             <div>
-              <div className="flex justify-between mb-1">
+              <div className="flex items-center justify-between mb-1">
                 <span>Fit to 1 Page Scale</span>
-                <span className="font-mono text-indigo-300">{Math.round(fitScale * 100)}%</span>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => updatePaper({ autoFit: !autoFit })}
+                    className={`px-1.5 py-0.5 rounded text-[9px] font-bold border transition ${
+                      autoFit
+                        ? 'bg-emerald-500/20 border-emerald-400/50 text-emerald-300'
+                        : 'bg-slate-900 border-white/10 text-slate-400 hover:text-white'
+                    }`}
+                    title="Automatically scale resume typography & spacing to fill 1 A4 page cleanly"
+                  >
+                    {autoFit ? 'Auto-Fit ON' : 'Auto-Fit'}
+                  </button>
+                  <span className="font-mono text-indigo-300">{autoFit ? 'Auto' : `${Math.round(fitScale * 100)}%`}</span>
+                </div>
               </div>
               <input
                 type="range"
-                min="0.78"
-                max="1.05"
+                min="0.75"
+                max="1.25"
                 step="0.01"
                 value={fitScale}
-                onChange={(e) => updatePaper({ fitScale: parseFloat(e.target.value) })}
+                onChange={(e) => updatePaper({ autoFit: false, fitScale: parseFloat(e.target.value) })}
                 className="w-full accent-indigo-500"
               />
             </div>

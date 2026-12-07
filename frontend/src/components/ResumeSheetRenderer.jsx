@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { findTemplatePreset } from '../data/templatesRegistry';
 
@@ -27,6 +27,9 @@ export default function ResumeSheetRenderer({
   enablePrintPortal = false,
 }) {
   const [portalEl, setPortalEl] = useState(null);
+  const measureRef = useRef(null);
+  const [autoScale, setAutoScale] = useState(1.0);
+  const [boxHeight, setBoxHeight] = useState(null);
 
   useEffect(() => {
     if (!enablePrintPortal || typeof document === 'undefined') return;
@@ -58,7 +61,9 @@ export default function ResumeSheetRenderer({
     // ignore malformed config
   }
 
-  const fitScale = paperConfig?.fitScale ?? 1.0;
+  const autoFit = paperConfig?.autoFit !== false;
+  const manualScale = paperConfig?.fitScale ?? 1.0;
+  const activeScale = autoFit ? autoScale : manualScale;
   const pageMargin = paperConfig?.marginPx ?? (skeleton === 9 ? 36 : skeleton === 5 ? 22 : 28);
   const regionPreset = paperConfig?.regionPreset || 'INDIA';
   const customTitles = {
@@ -68,8 +73,26 @@ export default function ResumeSheetRenderer({
   };
 
   const effectiveDensity = densityMode || layout.density;
-  const compact = effectiveDensity === 'compact' || skeleton === 5 || fitScale < 0.92;
-  const spacious = (effectiveDensity === 'spacious' || skeleton === 9) && fitScale >= 0.96;
+  const compact = effectiveDensity === 'compact' || skeleton === 5 || activeScale < 0.92;
+  const spacious = (effectiveDensity === 'spacious' || skeleton === 9 || (autoFit && activeScale > 1.08)) && activeScale >= 0.96;
+
+  useLayoutEffect(() => {
+    const el = measureRef.current;
+    if (!el) return;
+    const naturalH = el.scrollHeight;
+    if (!naturalH || naturalH < 120) return;
+
+    const targetPageH = 1122 - (skeleton === 2 ? 0 : pageMargin * 2) - 4;
+    if (autoFit) {
+      const ideal = Math.max(0.76, Math.min(1.22, Number((targetPageH / naturalH).toFixed(2))));
+      if (Math.abs(ideal - autoScale) > 0.03) {
+        setAutoScale(ideal);
+      }
+      setBoxHeight(Math.round(naturalH * ideal));
+    } else {
+      setBoxHeight(Math.round(naturalH * manualScale));
+    }
+  }, [content, skeleton, fontFamily, accent, pageMargin, autoFit, manualScale, effectiveDensity]);
 
   const order = content?.sectionOrder?.length
     ? content.sectionOrder
@@ -363,7 +386,7 @@ export default function ResumeSheetRenderer({
   const renderSheetNode = (forPrint = false) => (
     <div
       id={forPrint ? undefined : sheetId}
-      className="resume-sheet-paper bg-white text-slate-900 mx-auto shadow-[0_28px_70px_-15px_rgba(0,0,0,0.9)] ring-1 ring-white/20 rounded-sm w-[794px] min-h-[1123px] relative overflow-hidden"
+      className="resume-sheet-paper bg-white text-slate-900 mx-auto shadow-[0_28px_70px_-15px_rgba(0,0,0,0.9)] ring-1 ring-white/20 rounded-sm w-[794px] min-h-0 relative overflow-hidden"
       style={{
         fontFamily: `"${fontFamily}", "Inter", sans-serif`,
         zoom: forPrint ? 1 : zoom / 100,
@@ -384,11 +407,19 @@ export default function ResumeSheetRenderer({
         </div>
       )}
 
-      {/* Inner Fit-to-1-Page scale so full-bleed sidebars/banners stay edge-to-edge */}
-      <div style={{ zoom: fitScale }}>
+      {/* Inner Fit-to-1-Page box so sidebars/banners stay full-bleed with zero awkward bottom void */}
+      <div style={boxHeight ? { height: `${boxHeight}px`, overflow: 'hidden' } : undefined}>
+        <div
+          ref={forPrint ? undefined : measureRef}
+          style={{
+            width: `${100 / activeScale}%`,
+            transform: `scale(${activeScale})`,
+            transformOrigin: 'top left',
+          }}
+        >
         {/* Skeleton 2: Full-Height Modern Left Sidebar (30/70) */}
         {skeleton === 2 ? (
-          <div className="grid grid-cols-12 min-h-[1123px]" style={{ margin: 0 }}>
+          <div className="grid grid-cols-12" style={{ minHeight: forPrint ? '297mm' : '100%', margin: 0 }}>
             <aside className="col-span-4 text-white p-5 space-y-3" style={{ backgroundColor: accent }}>
               <div className="pb-3 border-b border-white/25">
                 <h1 className="text-xl font-bold tracking-tight leading-tight text-white">
@@ -503,6 +534,7 @@ export default function ResumeSheetRenderer({
             )}
           </>
         )}
+        </div>
       </div>
     </div>
   );

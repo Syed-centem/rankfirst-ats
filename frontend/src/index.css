@@ -128,11 +128,10 @@
   #resume-print-portal .resume-sheet-paper {
     width: 210mm !important;
     max-width: 210mm !important;
-    min-height: 297mm !important;
+    min-height: 0 !important;
     box-shadow: none !important;
     border: none !important;
     border-radius: 0 !important;
     margin: 0 !important;
-    ring: 0 !important;
   }
 }
