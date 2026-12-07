@@ -1,5 +1,4 @@
 import React from 'react';
-import { Sparkles } from 'lucide-react';
 import { findTemplatePreset } from '../data/templatesRegistry';
 
 export const DEFAULT_SECTION_TITLES = {
@@ -472,13 +471,6 @@ export default function ResumeSheetRenderer({
           ) : (
             <div>{order.map((sec) => renderSection(sec))}</div>
           )}
-
-          <footer className="mt-7 pt-2 border-t border-slate-100 flex items-center justify-between text-[9px] text-slate-400">
-            <span className="inline-flex items-center gap-1">
-              <Sparkles className="w-2.5 h-2.5" /> {preset?.skeletonName || 'Linear ATS Structure'} · {regionPreset}
-            </span>
-            <span>{preset?.templateCode || 'TPL-01'} · Scale {Math.round(fitScale * 100)}%</span>
-          </footer>
         </>
       )}
     </div>
