@@ -26,17 +26,9 @@ import {
 } from 'lucide-react';
 import { vaultApi, advisorApi, shareApi, extractErrorMessage } from '../api/client';
 import { findTemplatePreset } from '../data/templatesRegistry';
+import ResumeSheetRenderer, { DEFAULT_SECTION_TITLES } from './ResumeSheetRenderer';
 
-const DEFAULT_TITLES = {
-  SUMMARY: 'Professional Summary',
-  TECHNICAL_SKILLS: 'Technical Skills',
-  EXPERIENCE: 'Professional Experience',
-  PROJECTS: 'Projects',
-  EDUCATION: 'Education',
-  CERTIFICATIONS: 'Certifications',
-  ACHIEVEMENTS: 'Achievements & Hackathons',
-  LANGUAGES: 'Languages',
-};
+const DEFAULT_TITLES = DEFAULT_SECTION_TITLES;
 
 export default function LivePaperCanvas({
   content,
@@ -143,30 +135,37 @@ export default function LivePaperCanvas({
       } else if (sec === 'EXPERIENCE' && content?.experience?.length) {
         lines.push(`[SECTION] ${title}`);
         content.experience.forEach((e) => {
-          lines.push(`${e.title} | ${e.company} | ${e.startDate || ''} - ${e.current ? 'Present' : e.endDate || ''}`);
+          const dr = [e.startDate, e.current ? 'Present' : e.endDate].filter(Boolean).join(' - ');
+          lines.push([e.title, e.company, dr].filter(Boolean).join(' | '));
           (e.bullets || []).forEach((b) => lines.push(`  * ${b}`));
         });
         lines.push('');
       } else if (sec === 'PROJECTS' && content?.projects?.length) {
         lines.push(`[SECTION] ${title}`);
         content.projects.forEach((p) => {
-          lines.push(`${p.name}${p.roleOrTechStack ? ` (${p.roleOrTechStack})` : ''} ${p.duration || ''}`);
+          const head = `${p.name}${p.roleOrTechStack ? ` (${p.roleOrTechStack})` : ''}${p.link?.trim() ? ` [${p.link}]` : ''}${p.duration?.trim() ? ` | ${p.duration}` : ''}`;
+          lines.push(head);
           (p.bullets || []).forEach((b) => lines.push(`  * ${b}`));
         });
         lines.push('');
       } else if (sec === 'EDUCATION' && content?.education?.length) {
         lines.push(`[SECTION] ${title}`);
         content.education.forEach((ed) => {
-          lines.push(`${ed.degree} ${ed.fieldOfStudy || ''} | ${ed.institution} | ${ed.endDate || ''} | ${ed.gpaOrScore || ''}`);
+          const yr = ed.startDate && ed.endDate ? `${ed.startDate}-${ed.endDate}` : ed.endDate || ed.startDate || '';
+          lines.push([`${ed.degree || ''} ${ed.fieldOfStudy || ''}`.trim(), ed.institution, yr, ed.gpaOrScore].filter(Boolean).join(' | '));
         });
         lines.push('');
       } else if (sec === 'CERTIFICATIONS' && content?.certifications?.length) {
         lines.push(`[SECTION] ${title}`);
-        content.certifications.forEach((c) => lines.push(`  * ${c.name}${c.issuer ? ` — ${c.issuer}` : ''} (${c.date || ''})`));
+        content.certifications.forEach((c) => lines.push(`  * ${c.name}${c.issuer ? ` — ${c.issuer}` : ''}${c.date?.trim() ? ` (${c.date})` : ''}`));
         lines.push('');
       } else if (sec === 'ACHIEVEMENTS' && content?.achievements?.length) {
         lines.push(`[SECTION] ${title}`);
         content.achievements.forEach((a) => lines.push(`  * ${a}`));
+        lines.push('');
+      } else if (sec === 'LANGUAGES' && content?.languages?.length) {
+        lines.push(`[SECTION] ${title}`);
+        lines.push(content.languages.join(', '));
         lines.push('');
       }
     });
@@ -256,208 +255,6 @@ export default function LivePaperCanvas({
       setPublishing(false);
     }
   };
-
-  const sectionHeaderStyle = {
-    color: accent,
-    borderBottom:
-      layout.dividerStyle === 'double'
-        ? `2px double ${accent}`
-        : layout.dividerStyle === 'thick'
-        ? `2px solid ${accent}`
-        : layout.dividerStyle === 'minimal'
-        ? '1px solid #E2E8F0'
-        : `1.25px solid ${accent}`,
-  };
-
-  const sectionSpacing = compact ? 'mt-2.5' : spacious ? 'mt-5' : 'mt-3.5';
-
-  const renderSection = (key, forceCompact = false) => {
-    const title = customTitles[key] || DEFAULT_TITLES[key] || key;
-    const isTimeline = skeleton === 7 && (key === 'EXPERIENCE' || key === 'PROJECTS');
-
-    switch (key) {
-      case 'SUMMARY':
-        if (!content?.summaryText) return null;
-        return (
-          <section key={key} className={sectionSpacing}>
-            <h2 className="text-[10.5px] font-bold uppercase tracking-wider pb-0.5 mb-1" style={sectionHeaderStyle}>
-              {title}
-            </h2>
-            <p className={`${forceCompact ? 'text-[10px]' : 'text-[10.8px]'} leading-[1.45] text-slate-700`}>
-              {content.summaryText}
-            </p>
-          </section>
-        );
-      case 'TECHNICAL_SKILLS':
-        if (!content?.technicalSkills?.length) return null;
-        if (skeleton === 8 && !forceCompact) {
-          return (
-            <section key={key} className={sectionSpacing}>
-              <h2 className="text-[10.5px] font-bold uppercase tracking-wider pb-0.5 mb-1.5" style={sectionHeaderStyle}>
-                {title}
-              </h2>
-              <div className="grid grid-cols-2 gap-1.5">
-                {content.technicalSkills.map((grp, i) => (
-                  <div key={i} className="bg-slate-50 border border-slate-200 rounded px-2 py-1 text-[10px]">
-                    <div className="font-bold text-slate-900">{grp.category}</div>
-                    <div className="text-slate-700 leading-snug">{(grp.skills || []).join(', ')}</div>
-                  </div>
-                ))}
-              </div>
-            </section>
-          );
-        }
-        return (
-          <section key={key} className={sectionSpacing}>
-            <h2 className="text-[10.5px] font-bold uppercase tracking-wider pb-0.5 mb-1" style={sectionHeaderStyle}>
-              {title}
-            </h2>
-            <div className="space-y-0.5">
-              {content.technicalSkills.map((grp, i) => (
-                <div key={i} className={`${forceCompact ? 'text-[9.8px]' : 'text-[10.8px]'} leading-snug text-slate-700`}>
-                  <span className="font-bold text-slate-900">{grp.category}: </span>
-                  <span>{(grp.skills || []).join(', ')}</span>
-                </div>
-              ))}
-            </div>
-          </section>
-        );
-      case 'EXPERIENCE':
-        if (!content?.experience?.length) return null;
-        return (
-          <section key={key} className={sectionSpacing}>
-            <h2 className="text-[10.5px] font-bold uppercase tracking-wider pb-0.5 mb-1.5" style={sectionHeaderStyle}>
-              {title}
-            </h2>
-            <div className={`space-y-2 ${isTimeline ? 'pl-3 border-l-2' : ''}`} style={isTimeline ? { borderColor: accent } : undefined}>
-              {content.experience.map((exp, i) => (
-                <div key={i} className="relative">
-                  {isTimeline && (
-                    <span
-                      className="w-2 h-2 rounded-full absolute -left-[17px] top-1 border-2 border-white"
-                      style={{ backgroundColor: accent }}
-                    />
-                  )}
-                  <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <div className="text-[11px] font-bold text-slate-900">
-                      {exp.title} <span className="font-semibold text-slate-600">— {exp.company}</span>
-                    </div>
-                    <div className="text-[9.5px] italic text-slate-500">
-                      {[exp.location, [exp.startDate, exp.current ? 'Present' : exp.endDate].filter(Boolean).join(' – ')].filter(Boolean).join(' | ')}
-                    </div>
-                  </div>
-                  <ul className="mt-0.5 space-y-0.5 list-disc pl-4 text-[10.4px] leading-[1.4] text-slate-700">
-                    {(exp.bullets || []).map((b, bi) => (
-                      <li key={bi}>{b}</li>
-                    ))}
-                  </ul>
-                </div>
-              ))}
-            </div>
-          </section>
-        );
-      case 'PROJECTS':
-        if (!content?.projects?.length) return null;
-        return (
-          <section key={key} className={sectionSpacing}>
-            <h2 className="text-[10.5px] font-bold uppercase tracking-wider pb-0.5 mb-1.5" style={sectionHeaderStyle}>
-              {title}
-            </h2>
-            <div className={`space-y-2 ${isTimeline ? 'pl-3 border-l-2' : ''}`} style={isTimeline ? { borderColor: accent } : undefined}>
-              {content.projects.map((proj, i) => (
-                <div key={i} className="relative">
-                  {isTimeline && (
-                    <span
-                      className="w-2 h-2 rounded-full absolute -left-[17px] top-1 border-2 border-white"
-                      style={{ backgroundColor: accent }}
-                    />
-                  )}
-                  <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <div className="text-[11px] font-bold text-slate-900">
-                      {proj.name}
-                      {proj.roleOrTechStack && (
-                        <span className="font-normal italic text-slate-600"> | {proj.roleOrTechStack}</span>
-                      )}
-                    </div>
-                    {proj.duration && <span className="text-[9.5px] italic text-slate-500">{proj.duration}</span>}
-                  </div>
-                  <ul className="mt-0.5 space-y-0.5 list-disc pl-4 text-[10.4px] leading-[1.4] text-slate-700">
-                    {(proj.bullets || []).map((b, bi) => (
-                      <li key={bi}>{b}</li>
-                    ))}
-                  </ul>
-                </div>
-              ))}
-            </div>
-          </section>
-        );
-      case 'EDUCATION':
-        if (!content?.education?.length) return null;
-        return (
-          <section key={key} className={sectionSpacing}>
-            <h2 className="text-[10.5px] font-bold uppercase tracking-wider pb-0.5 mb-1" style={sectionHeaderStyle}>
-              {title}
-            </h2>
-            <div className="space-y-1">
-              {content.education.map((ed, i) => (
-                <div key={i} className="flex flex-wrap items-baseline justify-between gap-2 text-[10.6px]">
-                  <div>
-                    <span className="font-bold text-slate-900">
-                      {ed.degree}
-                      {ed.fieldOfStudy ? ` in ${ed.fieldOfStudy}` : ''}
-                    </span>
-                    <span className="text-slate-700"> — {ed.institution}</span>
-                  </div>
-                  <div className="text-[9.8px] text-slate-600">
-                    {[ed.startDate && ed.endDate ? `${ed.startDate}–${ed.endDate}` : ed.endDate, ed.gpaOrScore]
-                      .filter(Boolean)
-                      .join(' | ')}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </section>
-        );
-      case 'CERTIFICATIONS':
-        if (!content?.certifications?.length) return null;
-        return (
-          <section key={key} className={sectionSpacing}>
-            <h2 className="text-[10.5px] font-bold uppercase tracking-wider pb-0.5 mb-1" style={sectionHeaderStyle}>
-              {title}
-            </h2>
-            <ul className="space-y-0.5 list-disc pl-4 text-[10.4px] text-slate-700">
-              {content.certifications.map((c, i) => (
-                <li key={i}>
-                  <span className="font-semibold text-slate-900">{c.name}</span>
-                  {c.issuer ? ` — ${c.issuer}` : ''}
-                  {c.date ? ` (${c.date})` : ''}
-                </li>
-              ))}
-            </ul>
-          </section>
-        );
-      case 'ACHIEVEMENTS':
-        if (!content?.achievements?.length) return null;
-        return (
-          <section key={key} className={sectionSpacing}>
-            <h2 className="text-[10.5px] font-bold uppercase tracking-wider pb-0.5 mb-1" style={sectionHeaderStyle}>
-              {title}
-            </h2>
-            <ul className="space-y-0.5 list-disc pl-4 text-[10.4px] text-slate-700">
-              {content.achievements.map((a, i) => (
-                <li key={i}>{a}</li>
-              ))}
-            </ul>
-          </section>
-        );
-      default:
-        return null;
-    }
-  };
-
-  const sidebarKeys = new Set(['TECHNICAL_SKILLS', 'EDUCATION', 'CERTIFICATIONS']);
-  const mainOrder = order.filter((k) => !sidebarKeys.has(k));
-  const sideOrder = order.filter((k) => sidebarKeys.has(k));
 
   return (
     <div className="flex flex-col h-full gap-3">
@@ -773,94 +570,14 @@ export default function LivePaperCanvas({
             </div>
           </div>
         ) : (
-          <div
-            id="printable-resume-sheet"
-            className="bg-white text-slate-900 mx-auto shadow-[0_28px_70px_-15px_rgba(0,0,0,0.9)] ring-1 ring-white/20 rounded-sm max-w-[780px] min-h-[860px] origin-top transition-transform duration-200"
-            style={{
-              fontFamily: `"${fontFamily}", "Inter", sans-serif`,
-              transform: `scale(${(zoom / 100) * fitScale})`,
-              padding: `${pageMargin}px`,
-            }}
-          >
-            {/* Header Variants Across 10 Skeletons */}
-            {skeleton === 4 ? (
-              <header className="rounded-lg p-4 text-white mb-3" style={{ backgroundColor: accent }}>
-                <h1 className="text-2xl font-bold tracking-tight">{info.fullName || 'Candidate Name'}</h1>
-                {info.headline && <p className="text-xs font-medium text-white/90 mt-0.5">{info.headline}</p>}
-                {contactItems.length > 0 && (
-                  <p className="text-[10px] text-white/85 mt-1.5 flex flex-wrap gap-x-2 gap-y-0.5">
-                    {contactItems.map((item, idx) => (
-                      <React.Fragment key={idx}>
-                        {idx > 0 && <span className="opacity-50">|</span>}
-                        <span>{item}</span>
-                      </React.Fragment>
-                    ))}
-                  </p>
-                )}
-              </header>
-            ) : (
-              <header
-                className={`${skeleton === 6 ? 'text-center' : layout.headerAlign === 'center' ? 'text-center' : 'text-left'} ${
-                  skeleton === 9 ? 'pb-4 border-b border-slate-300' : skeleton === 5 ? 'pb-2 border-b' : 'pb-2.5 border-b-2'
-                }`}
-                style={{ borderColor: skeleton === 9 ? '#CBD5E1' : accent }}
-              >
-                {skeleton === 10 && (
-                  <div className="text-[9px] font-bold uppercase tracking-[0.2em] mb-1" style={{ color: accent }}>
-                    CURRICULUM VITAE · ACADEMIC &amp; RESEARCH DOSSIER
-                  </div>
-                )}
-                <h1
-                  className={`text-2xl font-bold tracking-tight ${
-                    skeleton === 6 || skeleton === 10 ? 'font-serif' : skeleton === 9 ? 'tracking-[0.06em] uppercase text-xl' : ''
-                  }`}
-                  style={{ color: accent }}
-                >
-                  {info.fullName || 'Candidate Name'}
-                </h1>
-                {info.headline && <p className="text-xs font-semibold text-slate-600 mt-0.5">{info.headline}</p>}
-                {contactItems.length > 0 && (
-                  <p
-                    className="text-[10px] text-slate-600 mt-1 flex flex-wrap gap-x-2 gap-y-0.5"
-                    style={{ justifyContent: skeleton === 6 || layout.headerAlign === 'center' ? 'center' : 'flex-start' }}
-                  >
-                    {contactItems.map((item, idx) => (
-                      <React.Fragment key={idx}>
-                        {idx > 0 && <span className="text-slate-300">|</span>}
-                        <span>{item}</span>
-                      </React.Fragment>
-                    ))}
-                  </p>
-                )}
-              </header>
-            )}
-
-            {/* Skeleton 2 (Left Sidebar 30/70) or Skeleton 3 (Right Sidebar 70/30) vs Linear 1-Column */}
-            {skeleton === 2 ? (
-              <div className="grid grid-cols-12 gap-4 pt-2">
-                <aside className="col-span-4 bg-slate-50 border border-slate-200/80 rounded-lg p-3 space-y-2">
-                  {sideOrder.map((sec) => renderSection(sec, true))}
-                </aside>
-                <div className="col-span-8">{mainOrder.map((sec) => renderSection(sec))}</div>
-              </div>
-            ) : skeleton === 3 ? (
-              <div className="grid grid-cols-12 gap-4 pt-2">
-                <div className="col-span-8">{mainOrder.map((sec) => renderSection(sec))}</div>
-                <aside className="col-span-4 bg-slate-50 border-l-2 rounded-r-lg p-3 space-y-2" style={{ borderColor: accent }}>
-                  {sideOrder.map((sec) => renderSection(sec, true))}
-                </aside>
-              </div>
-            ) : (
-              <div>{order.map((sec) => renderSection(sec))}</div>
-            )}
-
-            <footer className="mt-7 pt-2 border-t border-slate-100 flex items-center justify-between text-[9px] text-slate-400">
-              <span className="inline-flex items-center gap-1">
-                <Sparkles className="w-2.5 h-2.5" /> {preset?.skeletonName || 'Linear ATS Structure'} · {regionPreset}
-              </span>
-              <span>{preset?.templateCode || 'TPL-01'} · Scale {Math.round(fitScale * 100)}%</span>
-            </footer>
-          </div>
+          <ResumeSheetRenderer
+            content={content}
+            template={template}
+            paperConfig={paperConfig}
+            zoom={zoom}
+            densityMode={densityMode}
+            sheetId="printable-resume-sheet"
+          />
         )}
       </div>
     </div>

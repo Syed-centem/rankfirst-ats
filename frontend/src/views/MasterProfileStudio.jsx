@@ -32,7 +32,7 @@ import LiveScoreBanner from '../components/LiveScoreBanner';
 import AiCoWriterModal from '../components/AiCoWriterModal';
 import DiffViewer from '../components/DiffViewer';
 import { rescueApi, profileApi, advisorApi, extractErrorMessage } from '../api/client';
-import { profileToTailoredContent } from '../data/defaultProfile';
+import { profileToTailoredContent, EMPTY_BLANK_PROFILE } from '../data/defaultProfile';
 import { validateMasterProfile } from '../utils/validation';
 
 const TABS = [
@@ -437,6 +437,18 @@ export default function MasterProfileStudio({
               >
                 {importing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <UploadCloud className="w-3.5 h-3.5 text-indigo-400" />}
                 Import File
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  recordSnapshot('Before Blank Resume', profile);
+                  setProfile(JSON.parse(JSON.stringify(EMPTY_BLANK_PROFILE)));
+                  onToast?.('Cleared to a blank profile — enter only what you want on your resume!', 'info');
+                }}
+                className="px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/10 text-xs font-semibold text-slate-300 hover:text-white"
+                title="Start from a completely blank profile with zero default dates"
+              >
+                Blank
               </button>
               <button
                 type="button"
@@ -922,11 +934,31 @@ export default function MasterProfileStudio({
                       className="bg-slate-950 border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-white"
                     />
                     <input
-                      placeholder="Tech Stack"
+                      placeholder="Tech Stack (e.g. React, Spring Boot, MySQL)"
                       value={proj.roleOrTechStack || ''}
                       onChange={(e) => {
                         const next = [...profile.projects];
                         next[idx] = { ...proj, roleOrTechStack: e.target.value };
+                        setProfile((p) => ({ ...p, projects: next }));
+                      }}
+                      className="bg-slate-950 border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-white"
+                    />
+                    <input
+                      placeholder="Project Date / Duration (Optional, e.g. Jan 2026 - Apr 2026)"
+                      value={proj.duration || ''}
+                      onChange={(e) => {
+                        const next = [...profile.projects];
+                        next[idx] = { ...proj, duration: e.target.value };
+                        setProfile((p) => ({ ...p, projects: next }));
+                      }}
+                      className="bg-slate-950 border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-white"
+                    />
+                    <input
+                      placeholder="Project Link / GitHub URL (Optional)"
+                      value={proj.link || ''}
+                      onChange={(e) => {
+                        const next = [...profile.projects];
+                        next[idx] = { ...proj, link: e.target.value };
                         setProfile((p) => ({ ...p, projects: next }));
                       }}
                       className="bg-slate-950 border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-white"
@@ -1009,47 +1041,78 @@ export default function MasterProfileStudio({
           {activeTab === 'education' && (
             <div className="space-y-3">
               {(profile.education || []).map((ed, idx) => (
-                <div key={idx} className="rounded-xl bg-slate-900/70 border border-white/10 p-3 grid sm:grid-cols-2 gap-2">
-                  <input
-                    placeholder="Institution"
-                    value={ed.institution || ''}
-                    onChange={(e) => {
-                      const next = [...profile.education];
-                      next[idx] = { ...ed, institution: e.target.value };
-                      setProfile((p) => ({ ...p, education: next }));
-                    }}
-                    className="bg-slate-950 border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-white"
-                  />
-                  <input
-                    placeholder="Degree (e.g. B.Tech)"
-                    value={ed.degree || ''}
-                    onChange={(e) => {
-                      const next = [...profile.education];
-                      next[idx] = { ...ed, degree: e.target.value };
-                      setProfile((p) => ({ ...p, education: next }));
-                    }}
-                    className="bg-slate-950 border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-white"
-                  />
-                  <input
-                    placeholder="Field of Study"
-                    value={ed.fieldOfStudy || ''}
-                    onChange={(e) => {
-                      const next = [...profile.education];
-                      next[idx] = { ...ed, fieldOfStudy: e.target.value };
-                      setProfile((p) => ({ ...p, education: next }));
-                    }}
-                    className="bg-slate-950 border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-white"
-                  />
-                  <input
-                    placeholder="GPA / Score & Year"
-                    value={ed.gpaOrScore || ''}
-                    onChange={(e) => {
-                      const next = [...profile.education];
-                      next[idx] = { ...ed, gpaOrScore: e.target.value };
-                      setProfile((p) => ({ ...p, education: next }));
-                    }}
-                    className="bg-slate-950 border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-white"
-                  />
+                <div key={idx} className="rounded-xl bg-slate-900/70 border border-white/10 p-3 space-y-2">
+                  <div className="grid sm:grid-cols-2 gap-2">
+                    <input
+                      placeholder="Institution"
+                      value={ed.institution || ''}
+                      onChange={(e) => {
+                        const next = [...profile.education];
+                        next[idx] = { ...ed, institution: e.target.value };
+                        setProfile((p) => ({ ...p, education: next }));
+                      }}
+                      className="bg-slate-950 border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-white"
+                    />
+                    <input
+                      placeholder="Degree (e.g. B.Tech)"
+                      value={ed.degree || ''}
+                      onChange={(e) => {
+                        const next = [...profile.education];
+                        next[idx] = { ...ed, degree: e.target.value };
+                        setProfile((p) => ({ ...p, education: next }));
+                      }}
+                      className="bg-slate-950 border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-white"
+                    />
+                    <input
+                      placeholder="Field of Study"
+                      value={ed.fieldOfStudy || ''}
+                      onChange={(e) => {
+                        const next = [...profile.education];
+                        next[idx] = { ...ed, fieldOfStudy: e.target.value };
+                        setProfile((p) => ({ ...p, education: next }));
+                      }}
+                      className="bg-slate-950 border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-white"
+                    />
+                    <input
+                      placeholder="GPA / Percentage (Optional)"
+                      value={ed.gpaOrScore || ''}
+                      onChange={(e) => {
+                        const next = [...profile.education];
+                        next[idx] = { ...ed, gpaOrScore: e.target.value };
+                        setProfile((p) => ({ ...p, education: next }));
+                      }}
+                      className="bg-slate-950 border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-white"
+                    />
+                    <input
+                      placeholder="Start Year (Optional, e.g. 2022)"
+                      value={ed.startDate || ''}
+                      onChange={(e) => {
+                        const next = [...profile.education];
+                        next[idx] = { ...ed, startDate: e.target.value };
+                        setProfile((p) => ({ ...p, education: next }));
+                      }}
+                      className="bg-slate-950 border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-white"
+                    />
+                    <input
+                      placeholder="End / Grad Year (Optional, e.g. 2026)"
+                      value={ed.endDate || ''}
+                      onChange={(e) => {
+                        const next = [...profile.education];
+                        next[idx] = { ...ed, endDate: e.target.value };
+                        setProfile((p) => ({ ...p, education: next }));
+                      }}
+                      className="bg-slate-950 border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-white"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setProfile((p) => ({ ...p, education: p.education.filter((_, i) => i !== idx) }))
+                    }
+                    className="text-[11px] text-red-400 hover:text-red-300 inline-flex items-center gap-1"
+                  >
+                    <Trash2 className="w-3 h-3" /> Remove Education
+                  </button>
                 </div>
               ))}
               <button
@@ -1057,7 +1120,7 @@ export default function MasterProfileStudio({
                 onClick={() =>
                   setProfile((p) => ({
                     ...p,
-                    education: [...(p.education || []), { institution: '', degree: '', fieldOfStudy: '', endDate: '', gpaOrScore: '' }],
+                    education: [...(p.education || []), { institution: '', degree: '', fieldOfStudy: '', startDate: '', endDate: '', gpaOrScore: '' }],
                   }))
                 }
                 className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-indigo-300 inline-flex items-center gap-1"

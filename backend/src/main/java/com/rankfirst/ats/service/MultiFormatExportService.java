@@ -139,6 +139,9 @@ public class MultiFormatExportService {
                                 if (notBlank(proj.getRoleOrTechStack())) {
                                     head.add(new Chunk(pdfSafe("  |  " + proj.getRoleOrTechStack()), itemSubFont));
                                 }
+                                if (notBlank(proj.getLink())) {
+                                    head.add(new Chunk(pdfSafe("  (" + stripProtocol(proj.getLink()) + ")"), dateRightFont));
+                                }
                                 if (notBlank(proj.getDuration())) {
                                     head.add(new Chunk(new VerticalPositionMark()));
                                     head.add(new Chunk(pdfSafe(proj.getDuration()), dateRightFont));
@@ -300,7 +303,8 @@ public class MultiFormatExportService {
                         if (content.getProjects() != null && !content.getProjects().isEmpty()) {
                             addDocxHeading(doc, formatSectionTitle("Projects", style), fontFamily, accentHex, style);
                             for (ResumeDtos.ProjectItem proj : content.getProjects()) {
-                                String sub = notBlank(proj.getRoleOrTechStack()) ? "  |  " + proj.getRoleOrTechStack() : "";
+                                String sub = (notBlank(proj.getRoleOrTechStack()) ? "  |  " + proj.getRoleOrTechStack() : "")
+                                        + (notBlank(proj.getLink()) ? "  (" + stripProtocol(proj.getLink()) + ")" : "");
                                 addDocxSplitHeader(doc, safe(proj.getName(), "Project"), sub, safe(proj.getDuration(), ""), fontFamily, rightTabTwips);
                                 if (proj.getBullets() != null) {
                                     for (String b : proj.getBullets()) {
@@ -765,6 +769,7 @@ public class MultiFormatExportService {
         if (notBlank(info.getLocation())) parts.add(info.getLocation());
         if (notBlank(info.getLinkedinUrl())) parts.add(stripProtocol(info.getLinkedinUrl()));
         if (notBlank(info.getGithubUrl())) parts.add(stripProtocol(info.getGithubUrl()));
+        if (notBlank(info.getLeetcodeUrl())) parts.add(stripProtocol(info.getLeetcodeUrl()));
         if (notBlank(info.getPortfolioUrl())) parts.add(stripProtocol(info.getPortfolioUrl()));
         return parts;
     }

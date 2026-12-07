@@ -29,6 +29,9 @@ class RankFirstEnginesTest {
                 Career History
                 Intern @ WebSpark
                 - Helped fix backend bugs
+                Education
+                NIT Bengaluru
+                B.Tech Computer Science
                 """;
 
         EngineDtos.RescueAuditResponse audit = rescueParser.auditRawText("legacy.txt", messyResume, false, true);
@@ -36,6 +39,8 @@ class RankFirstEnginesTest {
         assertTrue(audit.getLegacyAtsScore() < audit.getRescuedProjectedScore());
         assertFalse(audit.getIssues().isEmpty());
         assertNotNull(audit.getParsedProfile());
+        assertEquals("", audit.getParsedProfile().getExperience().get(0).getStartDate());
+        assertEquals("", audit.getParsedProfile().getEducation().get(0).getEndDate());
 
         var roleRepo = Mockito.mock(com.rankfirst.ats.repository.RoleGuideRepository.class);
         RoleAdvisorEngine advisor = new RoleAdvisorEngine(roleRepo, new ObjectMapper());

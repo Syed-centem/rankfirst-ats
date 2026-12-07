@@ -274,6 +274,11 @@ public class ResumeRescueParser {
                 .toList();
     }
 
+    private static final Pattern DATE_RANGE_PATTERN = Pattern.compile(
+            "(?:(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\\s+)?(?:19|20)\\d{2}(?:\\s*[-–—to]+\\s*(?:(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\\s+)?(?:(?:19|20)\\d{2}|Present|Current))?",
+            Pattern.CASE_INSENSITIVE
+    );
+
     private List<ResumeDtos.ExperienceItem> parseExperienceSection(List<String> lines) {
         if (lines.isEmpty()) return new ArrayList<>();
         List<ResumeDtos.ExperienceItem> items = new ArrayList<>();
@@ -282,12 +287,21 @@ public class ResumeRescueParser {
             boolean isBullet = l.startsWith("•") || l.startsWith("-") || l.startsWith("*");
             if (!isBullet && l.length() < 85) {
                 if (current != null) items.add(current);
-                String[] parts = l.split("\\||-|–|@");
+                String detectedDate = findFirst(DATE_RANGE_PATTERN, l);
+                String withoutDate = detectedDate.isEmpty() ? l : l.replace(detectedDate, "").trim();
+                String[] parts = withoutDate.split("\\||-|–|@");
+                String start = "";
+                String end = "";
+                if (!detectedDate.isEmpty()) {
+                    String[] dr = detectedDate.split("\\s*[-–—]+\\s*|\\s+to\\s+");
+                    start = dr[0].trim();
+                    end = dr.length > 1 ? dr[1].trim() : "";
+                }
                 current = ResumeDtos.ExperienceItem.builder()
                         .title(parts[0].trim())
-                        .company(parts.length > 1 ? parts[1].trim() : "Organization")
-                        .startDate("2024")
-                        .endDate("Present")
+                        .company(parts.length > 1 && !parts[1].isBlank() ? parts[1].trim() : "Organization")
+                        .startDate(start)
+                        .endDate(end)
                         .bullets(new ArrayList<>())
                         .build();
             } else {
@@ -313,17 +327,21 @@ public class ResumeRescueParser {
             boolean isBullet = l.startsWith("•") || l.startsWith("-") || l.startsWith("*");
             if (!isBullet && l.length() < 85) {
                 if (current != null) items.add(current);
-                String[] parts = l.split("\\||–|—");
+                String detectedDate = findFirst(DATE_RANGE_PATTERN, l);
+                String withoutDate = detectedDate.isEmpty() ? l : l.replace(detectedDate, "").replaceAll("[()]+$", "").trim();
+                String[] parts = withoutDate.split("\\||–|—");
                 current = ResumeDtos.ProjectItem.builder()
                         .name(parts[0].trim())
-                        .roleOrTechStack(parts.length > 1 ? parts[1].trim() : "Full Stack Application")
+                        .roleOrTechStack(parts.length > 1 ? parts[1].trim() : "")
+                        .duration(detectedDate)
                         .bullets(new ArrayList<>())
                         .build();
             } else {
                 if (current == null) {
                     current = ResumeDtos.ProjectItem.builder()
                             .name("Key Technical Project")
-                            .roleOrTechStack("Java / React / SQL")
+                            .roleOrTechStack("")
+                            .duration("")
                             .bullets(new ArrayList<>())
                             .build();
                 }
@@ -337,11 +355,24 @@ public class ResumeRescueParser {
     private List<ResumeDtos.EducationItem> parseEducationSection(List<String> lines) {
         if (lines.isEmpty()) return new ArrayList<>();
         String joined = String.join(" | ", lines.stream().limit(3).toList());
+        String detectedDate = findFirst(DATE_RANGE_PATTERN, joined);
+        String start = "";
+        String end = "";
+        if (!detectedDate.isEmpty()) {
+            String[] dr = detectedDate.split("\\s*[-–—]+\\s*|\\s+to\\s+");
+            if (dr.length > 1) {
+                start = dr[0].trim();
+                end = dr[1].trim();
+            } else {
+                end = dr[0].trim();
+            }
+        }
         return List.of(ResumeDtos.EducationItem.builder()
                 .institution(lines.get(0))
                 .degree(lines.size() > 1 ? lines.get(1) : "Bachelor of Technology / Science")
                 .fieldOfStudy(joined.contains("Computer") ? "Computer Science" : "")
-                .endDate("2025")
+                .startDate(start)
+                .endDate(end)
                 .build());
     }
 

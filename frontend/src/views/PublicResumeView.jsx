@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Download, Eye, Loader2, ArrowLeft, CheckCircle2, AlertCircle } from 'lucide-react';
 import { shareApi, extractErrorMessage } from '../api/client';
 import { findTemplatePreset } from '../data/templatesRegistry';
+import ResumeSheetRenderer from '../components/ResumeSheetRenderer';
 
 export default function PublicResumeView({ slug, onExitPublic }) {
   const [data, setData] = useState(null);
@@ -68,28 +69,26 @@ export default function PublicResumeView({ slug, onExitPublic }) {
   }
 
   const content = data.content || {};
-  const info = content.personalInfo || {};
   const preset = findTemplatePreset(data.templateCode);
-  let accent = preset.accentColor;
+  let cfg = {};
   try {
-    if (data.templateConfigJson) {
-      const parsed = JSON.parse(data.templateConfigJson);
-      if (parsed.accentColor) accent = parsed.accentColor;
-    }
-  } catch {}
-
-  const contactItems = [
-    info.email,
-    info.phone,
-    info.location,
-    info.linkedinUrl?.replace(/^https?:\/\/(www\.)?/, ''),
-    info.githubUrl?.replace(/^https?:\/\/(www\.)?/, ''),
-    info.leetcodeUrl?.replace(/^https?:\/\/(www\.)?/, ''),
-  ].filter(Boolean);
+    if (data.templateConfigJson) cfg = JSON.parse(data.templateConfigJson);
+  } catch {
+    // ignore malformed config
+  }
+  const effectiveTemplate = {
+    ...preset,
+    accentColor: cfg.accentColor || preset.accentColor,
+    fontFamily: cfg.fontFamily || preset.fontFamily,
+  };
+  const paperConfig = {
+    fitScale: cfg.fitScale || 1.0,
+    marginPx: cfg.pageMargin || 28,
+    regionPreset: cfg.regionPreset || 'INDIA',
+  };
 
   return (
     <div className="min-h-screen bg-[#060913] text-slate-100 py-6 px-4">
-      {/* Top Recruiter Action Bar */}
       <div className="max-w-[820px] mx-auto mb-5 flex flex-wrap items-center justify-between gap-3 bg-[#0D1322] border border-white/10 rounded-2xl px-4 py-3">
         <div className="flex items-center gap-3">
           <button
@@ -124,116 +123,12 @@ export default function PublicResumeView({ slug, onExitPublic }) {
         </button>
       </div>
 
-      {/* Rendered Printable A4 Sheet */}
-      <div className="max-w-[780px] mx-auto bg-white text-slate-900 rounded-sm shadow-2xl p-8 space-y-4">
-        <header className="pb-3 border-b-2" style={{ borderColor: accent }}>
-          <h1 className="text-2xl font-bold" style={{ color: accent }}>
-            {info.fullName || 'Candidate'}
-          </h1>
-          {info.headline && <p className="text-xs font-semibold text-slate-600 mt-0.5">{info.headline}</p>}
-          {contactItems.length > 0 && (
-            <p className="text-[10.5px] text-slate-600 mt-1 flex flex-wrap gap-x-2">
-              {contactItems.join(' | ')}
-            </p>
-          )}
-        </header>
-
-        {content.summaryText && (
-          <section>
-            <h2 className="text-[11px] font-bold uppercase tracking-wider pb-0.5 mb-1 border-b" style={{ color: accent, borderColor: accent }}>
-              Professional Summary
-            </h2>
-            <p className="text-[11px] leading-relaxed text-slate-700">{content.summaryText}</p>
-          </section>
-        )}
-
-        {content.technicalSkills?.length > 0 && (
-          <section>
-            <h2 className="text-[11px] font-bold uppercase tracking-wider pb-0.5 mb-1 border-b" style={{ color: accent, borderColor: accent }}>
-              Technical Skills
-            </h2>
-            <div className="space-y-0.5 text-[11px] text-slate-700">
-              {content.technicalSkills.map((g, i) => (
-                <div key={i}>
-                  <span className="font-bold text-slate-900">{g.category}: </span>
-                  {(g.skills || []).join(', ')}
-                </div>
-              ))}
-            </div>
-          </section>
-        )}
-
-        {content.experience?.length > 0 && (
-          <section>
-            <h2 className="text-[11px] font-bold uppercase tracking-wider pb-0.5 mb-1.5 border-b" style={{ color: accent, borderColor: accent }}>
-              Professional Experience
-            </h2>
-            <div className="space-y-2.5">
-              {content.experience.map((e, i) => (
-                <div key={i}>
-                  <div className="flex justify-between text-[11.5px] font-bold text-slate-900">
-                    <span>
-                      {e.title} <span className="font-semibold text-slate-600">— {e.company}</span>
-                    </span>
-                    <span className="text-[10px] font-normal italic text-slate-500">
-                      {e.startDate} – {e.current ? 'Present' : e.endDate}
-                    </span>
-                  </div>
-                  <ul className="mt-1 list-disc pl-4 text-[10.8px] text-slate-700 space-y-0.5">
-                    {(e.bullets || []).map((b, bi) => (
-                      <li key={bi}>{b}</li>
-                    ))}
-                  </ul>
-                </div>
-              ))}
-            </div>
-          </section>
-        )}
-
-        {content.projects?.length > 0 && (
-          <section>
-            <h2 className="text-[11px] font-bold uppercase tracking-wider pb-0.5 mb-1.5 border-b" style={{ color: accent, borderColor: accent }}>
-              Projects
-            </h2>
-            <div className="space-y-2.5">
-              {content.projects.map((p, i) => (
-                <div key={i}>
-                  <div className="flex justify-between text-[11.5px] font-bold text-slate-900">
-                    <span>
-                      {p.name}
-                      {p.roleOrTechStack ? <span className="font-normal italic text-slate-600"> | {p.roleOrTechStack}</span> : null}
-                    </span>
-                    <span className="text-[10px] font-normal italic text-slate-500">{p.duration}</span>
-                  </div>
-                  <ul className="mt-1 list-disc pl-4 text-[10.8px] text-slate-700 space-y-0.5">
-                    {(p.bullets || []).map((b, bi) => (
-                      <li key={bi}>{b}</li>
-                    ))}
-                  </ul>
-                </div>
-              ))}
-            </div>
-          </section>
-        )}
-
-        {content.education?.length > 0 && (
-          <section>
-            <h2 className="text-[11px] font-bold uppercase tracking-wider pb-0.5 mb-1 border-b" style={{ color: accent, borderColor: accent }}>
-              Education
-            </h2>
-            {content.education.map((ed, i) => (
-              <div key={i} className="flex justify-between text-[11px]">
-                <span>
-                  <span className="font-bold text-slate-900">{ed.degree}</span> {ed.fieldOfStudy} — {ed.institution}
-                </span>
-                <span className="text-slate-600">
-                  {ed.startDate}–{ed.endDate} {ed.gpaOrScore ? `| ${ed.gpaOrScore}` : ''}
-                </span>
-              </div>
-            ))}
-          </section>
-        )}
-      </div>
+      <ResumeSheetRenderer
+        content={content}
+        template={effectiveTemplate}
+        paperConfig={paperConfig}
+        sheetId="public-resume-sheet"
+      />
     </div>
   );
 }

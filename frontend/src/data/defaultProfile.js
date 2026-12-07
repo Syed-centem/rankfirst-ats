@@ -1,3 +1,28 @@
+export const EMPTY_BLANK_PROFILE = {
+  personalInfo: {
+    fullName: '',
+    email: '',
+    headline: '',
+    phone: '',
+    location: '',
+    linkedinUrl: '',
+    githubUrl: '',
+    portfolioUrl: '',
+    leetcodeUrl: '',
+  },
+  targetRole: 'Software Engineer',
+  experienceLevel: 'STUDENT_FRESHER',
+  summaryText: '',
+  technicalSkills: [],
+  experience: [],
+  projects: [],
+  education: [],
+  certifications: [],
+  achievements: [],
+  languages: [],
+  sectionOrder: ['SUMMARY', 'TECHNICAL_SKILLS', 'PROJECTS', 'EXPERIENCE', 'EDUCATION', 'CERTIFICATIONS', 'ACHIEVEMENTS', 'LANGUAGES'],
+};
+
 export const DEFAULT_GUEST_PROFILE = {
   personalInfo: {
     fullName: 'Syed Junaid Hussain',
@@ -24,8 +49,8 @@ export const DEFAULT_GUEST_PROFILE = {
       company: 'FinPulse Technologies',
       title: 'Software Engineering Intern',
       location: 'Bengaluru, India',
-      startDate: 'May 2025',
-      endDate: 'Aug 2025',
+      startDate: 'May 2026',
+      endDate: 'Aug 2026',
       current: false,
       bullets: [
         'Engineered 12+ Spring Boot RESTful APIs with Bean Validation and JWT authentication, reducing onboarding latency by 32%.',
@@ -38,7 +63,7 @@ export const DEFAULT_GUEST_PROFILE = {
       name: 'CloudLedger Expense & Invoice Engine',
       roleOrTechStack: 'Java 17, Spring Boot, MySQL, React, JWT',
       link: 'https://github.com/syed-junaid-hussain/cloudledger',
-      duration: 'Jan 2025 - Apr 2025',
+      duration: '',
       bullets: [
         'Architected a full-stack multi-tenant expense platform handling 5,000+ monthly transactions with stateless JWT security.',
         'Built interactive React analytics dashboards with Axios interceptors and automated PDF invoice generation.',
@@ -61,13 +86,13 @@ export const DEFAULT_GUEST_PROFILE = {
     {
       name: 'Oracle Certified Foundations Associate — Java',
       issuer: 'Oracle',
-      date: '2025',
+      date: '',
       credentialUrl: '',
     },
   ],
   achievements: [
     'Solved 350+ Data Structures & Algorithms problems on LeetCode.',
-    'Finalist at Smart India Hackathon 2025 among 180+ competing engineering teams.',
+    'Finalist at Smart India Hackathon among 180+ competing engineering teams.',
   ],
   languages: ['English (Fluent)', 'Hindi (Native)'],
   sectionOrder: ['SUMMARY', 'TECHNICAL_SKILLS', 'PROJECTS', 'EXPERIENCE', 'EDUCATION', 'CERTIFICATIONS', 'ACHIEVEMENTS', 'LANGUAGES'],

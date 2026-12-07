@@ -17,16 +17,27 @@ const ACCENT_SWATCHES = [
 
 const LAYOUT_FILTERS = ['All', 'Single-Column (Max ATS)', 'Two-Column Modern'];
 
-function MiniTemplateThumbnail({ tpl, previewColor, userName, active }) {
+function MiniTemplateThumbnail({ tpl, previewColor, userName, userHeadline, active }) {
   const sk = tpl.skeleton || 1;
-  const displayName = userName || 'Syed Junaid Hussain';
+  const displayName = userName || 'Your Name';
+  const displaySub = userHeadline || tpl.shortCategory || 'ATS Resume';
 
   return (
-    <div className="bg-white rounded-lg p-2 mb-2.5 h-28 overflow-hidden shadow-md border border-slate-200/90 relative text-slate-800 select-none">
+    <div
+      className="bg-white rounded-lg p-2 mb-2.5 h-28 overflow-hidden shadow-md border border-slate-200/90 relative text-slate-800 select-none"
+      style={{ fontFamily: `"${tpl.fontFamily}", "Inter", sans-serif` }}
+    >
       {sk === 4 && (
-        <div className="rounded px-1.5 py-1 mb-1.5" style={{ backgroundColor: previewColor }}>
-          <div className="text-[7px] font-bold text-white truncate">{displayName}</div>
-          <div className="text-[5px] text-white/80 truncate">Full-Stack Engineer • +91 1234567890</div>
+        <div className="space-y-1">
+          <div className="rounded px-1.5 py-1 mb-1" style={{ backgroundColor: previewColor }}>
+            <div className="text-[7px] font-bold text-white truncate">{displayName}</div>
+            <div className="text-[5px] text-white/80 truncate">{displaySub}</div>
+          </div>
+          <div className="pl-1 border-l-2 h-1.5 w-2/5 rounded-r-sm" style={{ borderColor: previewColor, backgroundColor: `${previewColor}18` }} />
+          <div className="h-1 w-full bg-slate-200 rounded-sm" />
+          <div className="h-1 w-5/6 bg-slate-200 rounded-sm" />
+          <div className="pl-1 border-l-2 h-1.5 w-1/3 rounded-r-sm mt-1" style={{ borderColor: previewColor, backgroundColor: `${previewColor}18` }} />
+          <div className="h-1 w-4/5 bg-slate-100 rounded-sm" />
         </div>
       )}
 
@@ -35,14 +46,18 @@ function MiniTemplateThumbnail({ tpl, previewColor, userName, active }) {
           <div className="col-span-4 rounded-sm p-1 text-white space-y-1" style={{ backgroundColor: previewColor }}>
             <div className="text-[6px] font-bold leading-tight truncate">{displayName.split(' ')[0]}</div>
             <div className="h-0.5 w-full bg-white/40" />
-            <div className="h-1 w-4/5 bg-white/60 rounded-sm" />
+            <div className="h-1 w-4/5 bg-white/65 rounded-sm" />
             <div className="h-1 w-3/4 bg-white/50 rounded-sm" />
-            <div className="h-1 w-full bg-white/40 rounded-sm" />
+            <div className="flex flex-wrap gap-0.5 pt-0.5">
+              <div className="h-1.5 w-4 bg-white/30 rounded-sm" />
+              <div className="h-1.5 w-5 bg-white/30 rounded-sm" />
+            </div>
           </div>
           <div className="col-span-8 space-y-1 pt-0.5">
             <div className="h-1.5 w-3/4 rounded-sm" style={{ backgroundColor: previewColor }} />
             <div className="h-1 w-full bg-slate-200 rounded-sm" />
             <div className="h-1 w-5/6 bg-slate-200 rounded-sm" />
+            <div className="h-1.5 w-1/2 rounded-sm mt-1" style={{ backgroundColor: previewColor }} />
             <div className="h-1 w-4/5 bg-slate-100 rounded-sm" />
             <div className="h-1 w-full bg-slate-200 rounded-sm" />
           </div>
@@ -71,12 +86,14 @@ function MiniTemplateThumbnail({ tpl, previewColor, userName, active }) {
       {sk === 7 && (
         <div className="space-y-1">
           <div className="text-[7px] font-bold truncate" style={{ color: previewColor }}>{displayName}</div>
-          <div className="pl-2 border-l-2 space-y-1.5 mt-1" style={{ borderColor: previewColor }}>
-            <div>
+          <div className="pl-2 border-l-2 space-y-1.5 mt-1 relative" style={{ borderColor: previewColor }}>
+            <div className="relative">
+              <span className="w-1.5 h-1.5 rounded-full absolute -left-[11px] top-0" style={{ backgroundColor: previewColor }} />
               <div className="h-1 w-1/2 rounded-sm mb-0.5" style={{ backgroundColor: previewColor }} />
               <div className="h-1 w-full bg-slate-200 rounded-sm" />
             </div>
-            <div>
+            <div className="relative">
+              <span className="w-1.5 h-1.5 rounded-full absolute -left-[11px] top-0" style={{ backgroundColor: previewColor }} />
               <div className="h-1 w-2/3 rounded-sm mb-0.5" style={{ backgroundColor: previewColor }} />
               <div className="h-1 w-5/6 bg-slate-200 rounded-sm" />
             </div>
@@ -84,8 +101,35 @@ function MiniTemplateThumbnail({ tpl, previewColor, userName, active }) {
         </div>
       )}
 
-      {![2, 3, 4, 7].includes(sk) && (
+      {sk === 9 && (
+        <div className="space-y-1.5">
+          <div className="text-[7px] font-bold uppercase tracking-widest truncate" style={{ color: previewColor }}>
+            {displayName}
+          </div>
+          <div className="border-t border-slate-200 pt-1 grid grid-cols-12 gap-1">
+            <div className="col-span-3 h-1 rounded-sm" style={{ backgroundColor: previewColor }} />
+            <div className="col-span-9 space-y-0.5">
+              <div className="h-1 w-full bg-slate-200 rounded-sm" />
+              <div className="h-1 w-4/5 bg-slate-200 rounded-sm" />
+            </div>
+          </div>
+          <div className="border-t border-slate-200 pt-1 grid grid-cols-12 gap-1">
+            <div className="col-span-3 h-1 rounded-sm" style={{ backgroundColor: previewColor }} />
+            <div className="col-span-9 space-y-0.5">
+              <div className="h-1 w-5/6 bg-slate-200 rounded-sm" />
+              <div className="h-1 w-3/4 bg-slate-100 rounded-sm" />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {![2, 3, 4, 7, 9].includes(sk) && (
         <div className="space-y-1">
+          {sk === 10 && (
+            <div className="text-[4.5px] font-bold uppercase tracking-widest" style={{ color: previewColor }}>
+              CURRICULUM VITAE
+            </div>
+          )}
           <div
             className={`text-[7.5px] font-bold truncate ${sk === 6 ? 'text-center font-serif' : ''}`}
             style={{ color: previewColor }}
@@ -93,17 +137,12 @@ function MiniTemplateThumbnail({ tpl, previewColor, userName, active }) {
             {displayName}
           </div>
           <div className={`text-[5px] text-slate-400 truncate ${sk === 6 ? 'text-center' : ''}`}>
-            Java • Spring Boot • React • MySQL
+            {displaySub}
           </div>
           <div
             className="w-full my-1"
             style={{
-              borderBottom:
-                sk === 6
-                  ? `2px double ${previewColor}`
-                  : sk === 9
-                  ? '1px solid #E2E8F0'
-                  : `1.5px solid ${previewColor}`,
+              borderBottom: sk === 6 ? `2px double ${previewColor}` : `1.5px solid ${previewColor}`,
             }}
           />
           {sk === 8 && (
@@ -117,8 +156,17 @@ function MiniTemplateThumbnail({ tpl, previewColor, userName, active }) {
             <div className="h-1 w-2/5 rounded-sm" style={{ backgroundColor: previewColor }} />
             <div className="h-1 w-full bg-slate-200 rounded-sm" />
             <div className="h-1 w-5/6 bg-slate-200 rounded-sm" />
-            <div className="h-1 w-2/5 rounded-sm mt-1" style={{ backgroundColor: previewColor }} />
-            <div className="h-1 w-11/12 bg-slate-100 rounded-sm" />
+            {sk === 5 ? (
+              <div className="grid grid-cols-2 gap-1 pt-0.5">
+                <div className="h-1.5 bg-slate-100 rounded-sm" />
+                <div className="h-1.5 bg-slate-100 rounded-sm" />
+              </div>
+            ) : (
+              <>
+                <div className="h-1 w-2/5 rounded-sm mt-1" style={{ backgroundColor: previewColor }} />
+                <div className="h-1 w-11/12 bg-slate-100 rounded-sm" />
+              </>
+            )}
           </div>
         </div>
       )}
@@ -182,6 +230,7 @@ export default function TemplateGalleryStudio({
 
   const liveContent = profileToTailoredContent(profile);
   const userName = profile?.personalInfo?.fullName;
+  const userHeadline = profile?.personalInfo?.headline || profile?.targetRole;
 
   return (
     <div className="grid xl:grid-cols-12 gap-5 items-start">
@@ -303,6 +352,7 @@ export default function TemplateGalleryStudio({
                   tpl={tpl}
                   previewColor={previewColor}
                   userName={userName}
+                  userHeadline={userHeadline}
                   active={active}
                 />
 

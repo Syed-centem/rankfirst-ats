@@ -234,9 +234,9 @@ public class DataSeeder implements CommandLineRunner {
                 userRepository.save(existing);
             }
             ResumeDtos.MasterProfileDto existingProfile = masterProfileService.getProfile(existing.getId());
+            boolean changed = false;
             if (existingProfile.getPersonalInfo() != null) {
                 var info = existingProfile.getPersonalInfo();
-                boolean changed = false;
                 if ("Aarav Sharma".equals(info.getFullName())) {
                     info.setFullName("Syed Junaid Hussain");
                     changed = true;
@@ -252,9 +252,25 @@ public class DataSeeder implements CommandLineRunner {
                     info.setLeetcodeUrl("https://leetcode.com/u/syed_junaid_dsa");
                     changed = true;
                 }
-                if (changed) {
-                    masterProfileService.saveProfile(existing.getId(), existingProfile);
+            }
+            if (existingProfile.getProjects() != null) {
+                for (var proj : existingProfile.getProjects()) {
+                    if ("Jan 2025 - Apr 2025".equals(proj.getDuration()) || "Aug 2024 - Dec 2024".equals(proj.getDuration())) {
+                        proj.setDuration("");
+                        changed = true;
+                    }
                 }
+            }
+            if (existingProfile.getCertifications() != null) {
+                for (var cert : existingProfile.getCertifications()) {
+                    if ("2025".equals(cert.getDate())) {
+                        cert.setDate("");
+                        changed = true;
+                    }
+                }
+            }
+            if (changed) {
+                masterProfileService.saveProfile(existing.getId(), existingProfile);
             }
             for (TailoredResumeVersion v : versionRepository.findByUserIdOrderByCreatedAtDesc(existing.getId())) {
                 String json = v.getTailoredContentJson();
@@ -308,8 +324,8 @@ public class DataSeeder implements CommandLineRunner {
                                 .title("Software Engineering Intern")
                                 .company("FinPulse Technologies")
                                 .location("Bengaluru, India")
-                                .startDate("May 2025")
-                                .endDate("Aug 2025")
+                                .startDate("May 2026")
+                                .endDate("Aug 2026")
                                 .current(false)
                                 .bullets(List.of(
                                         "Engineered 12+ Spring Boot RESTful APIs with Bean Validation and JWT authentication for merchant onboarding, reducing onboarding time by 32%.",
@@ -322,7 +338,7 @@ public class DataSeeder implements CommandLineRunner {
                                 .name("CloudLedger Expense & Invoice Engine")
                                 .roleOrTechStack("Java 17, Spring Boot, MySQL, React, JWT")
                                 .link("https://github.com/syed-junaid-hussain/cloudledger")
-                                .duration("Jan 2025 - Apr 2025")
+                                .duration("")
                                 .bullets(List.of(
                                         "Architected a full-stack multi-tenant expense platform handling 5,000+ monthly transactions with stateless JWT security.",
                                         "Built interactive React analytics dashboards with Axios interceptors and automated PDF invoice generation."
@@ -332,7 +348,7 @@ public class DataSeeder implements CommandLineRunner {
                                 .name("EduTrack Campus Placement Portal")
                                 .roleOrTechStack("Spring Boot, Hibernate / JPA, React, Tailwind CSS")
                                 .link("https://github.com/syed-junaid-hussain/edutrack")
-                                .duration("Aug 2024 - Dec 2024")
+                                .duration("")
                                 .bullets(List.of(
                                         "Developed role-based eligibility screening workflows used by 450+ students and 18 campus recruiters."
                                 ))
@@ -353,12 +369,12 @@ public class DataSeeder implements CommandLineRunner {
                         ResumeDtos.CertificationItem.builder()
                                 .name("Oracle Certified Foundations Associate — Java")
                                 .issuer("Oracle")
-                                .date("2025")
+                                .date("")
                                 .build()
                 ))
                 .achievements(List.of(
                         "Solved 350+ Data Structures & Algorithms problems across LeetCode and GeeksforGeeks.",
-                        "Finalist at Smart India Hackathon 2025 among 180+ competing engineering teams."
+                        "Finalist at Smart India Hackathon among 180+ competing engineering teams."
                 ))
                 .build();
 

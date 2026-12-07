@@ -1,11 +1,11 @@
 export const LAYOUT_SKELETONS = [
   { id: 1, key: 'ivy-classic', name: 'Classic Single-Column Ivy League', layoutType: 'Single-Column (Max ATS)', atsBadge: 'A+ Workday/Taleo Safe', defaultAtsScore: 99 },
-  { id: 2, key: 'left-sidebar', name: 'Modern Left-Sidebar (30/70 Split)', layoutType: 'Two-Column Modern', atsBadge: 'A Greenhouse/Lever Safe', defaultAtsScore: 92 },
-  { id: 3, key: 'right-sidebar', name: 'Right-Sidebar Technical Spec (70/30)', layoutType: 'Two-Column Modern', atsBadge: 'A Greenhouse/Lever Safe', defaultAtsScore: 93 },
+  { id: 2, key: 'left-sidebar', name: 'Modern Left-Sidebar (30/70 Split)', layoutType: 'Two-Column Modern', atsBadge: 'A Greenhouse/Lever Safe', defaultAtsScore: 93 },
+  { id: 3, key: 'right-sidebar', name: 'Right-Sidebar Technical Spec (70/30)', layoutType: 'Two-Column Modern', atsBadge: 'A Greenhouse/Lever Safe', defaultAtsScore: 94 },
   { id: 4, key: 'top-banner', name: 'Top-Banner Executive Header', layoutType: 'Single-Column (Max ATS)', atsBadge: 'A+ Workday/Taleo Safe', defaultAtsScore: 98 },
   { id: 5, key: 'compact-grid', name: 'Compact High-Density Engineering Grid', layoutType: 'Single-Column (Max ATS)', atsBadge: 'A+ Workday/Taleo Safe', defaultAtsScore: 97 },
   { id: 6, key: 'editorial-serif', name: 'Centered Editorial Serif', layoutType: 'Single-Column (Max ATS)', atsBadge: 'A+ Workday/Taleo Safe', defaultAtsScore: 99 },
-  { id: 7, key: 'timeline-track', name: 'Timeline Milestone Track', layoutType: 'Two-Column Modern', atsBadge: 'B+ Direct/Human Review', defaultAtsScore: 89 },
+  { id: 7, key: 'timeline-track', name: 'Timeline Milestone Track', layoutType: 'Two-Column Modern', atsBadge: 'B+ Direct/Human Review', defaultAtsScore: 90 },
   { id: 8, key: 'split-two-tier', name: 'Split-Header Two-Tier Matrix', layoutType: 'Single-Column (Max ATS)', atsBadge: 'A+ Workday/Taleo Safe', defaultAtsScore: 97 },
   { id: 9, key: 'swiss-minimal', name: 'Swiss Minimalist Whitespace', layoutType: 'Single-Column (Max ATS)', atsBadge: 'A+ Workday/Taleo Safe', defaultAtsScore: 98 },
   { id: 10, key: 'academic-cv', name: 'Federal / Academic CV Extended', layoutType: 'Single-Column (Max ATS)', atsBadge: 'A+ Workday/Taleo Safe', defaultAtsScore: 99 },
@@ -36,7 +36,7 @@ const CATEGORY_SPECS = [
     ],
     skeletons: [1, 5, 8, 2, 3, 5, 8, 3, 1, 5, 2, 9, 4, 5, 1, 8, 2, 3, 5, 4, 6, 8, 3, 1, 4],
     accents: ['#2563EB', '#0F172A', '#059669', '#4F46E5', '#1D4ED8', '#0284C7', '#0F766E', '#7C3AED'],
-    fonts: ['Inter', 'Roboto', 'IBM Plex Sans', 'JetBrains Mono', 'Source Sans 3'],
+    fonts: ['Inter', 'Roboto', 'IBM Plex Sans', 'JetBrains Mono', 'Source Sans 3', 'Plus Jakarta Sans'],
     highlight: 'GitHub/LeetCode & Tech Stack Matrix'
   },
   {
@@ -49,9 +49,9 @@ const CATEGORY_SPECS = [
       'Open-Source Contributor', 'Competitive Coder Spec', 'CGPA Honors Highlight', 'Campus Club Lead',
       'Data Analyst Fresher', 'Cloud Trainee Associate', 'MBA Intern Foundation', 'Early Career Catalyst'
     ],
-    skeletons: [1, 8, 5, 1, 4, 2, 1, 9, 6, 8, 1, 2, 3, 5, 1, 4, 8, 5, 6, 9],
+    skeletons: [1, 8, 5, 1, 4, 2, 7, 9, 6, 8, 1, 2, 3, 5, 1, 4, 8, 5, 6, 9],
     accents: ['#4F46E5', '#0D9488', '#2563EB', '#1E293B', '#059669', '#6366F1'],
-    fonts: ['Inter', 'Lato', 'Source Sans 3', 'Calibri', 'Plus Jakarta Sans'],
+    fonts: ['Inter', 'Lato', 'Source Sans 3', 'Plus Jakarta Sans', 'DM Sans'],
     highlight: 'Education, CGPA & Capstone Projects Top'
   },
   {
@@ -65,7 +65,7 @@ const CATEGORY_SPECS = [
     ],
     skeletons: [1, 6, 1, 9, 6, 1, 6, 4, 1, 9, 6, 8, 1, 4, 6],
     accents: ['#1E293B', '#0F172A', '#334155', '#1E3A8A', '#064E3B'],
-    fonts: ['Merriweather', 'Georgia', 'Garamond', 'Times New Roman', 'Inter'],
+    fonts: ['Merriweather', 'Playfair Display', 'Lora', 'Source Sans 3', 'Inter'],
     highlight: 'Ultra-Clean Enterprise Workday/Taleo Safe'
   },
   {
@@ -79,7 +79,7 @@ const CATEGORY_SPECS = [
     ],
     skeletons: [4, 2, 8, 7, 3, 4, 9, 2, 6, 7, 4, 3, 9, 2, 7],
     accents: ['#7C3AED', '#DB2777', '#0284C7', '#4F46E5', '#EA580C', '#0D9488'],
-    fonts: ['Plus Jakarta Sans', 'Inter', 'DM Sans', 'Merriweather', 'Lato'],
+    fonts: ['Plus Jakarta Sans', 'Outfit', 'DM Sans', 'Merriweather', 'Lato'],
     highlight: 'Portfolio Links, KPI Outcomes & Narrative'
   },
   {
@@ -93,7 +93,7 @@ const CATEGORY_SPECS = [
     ],
     skeletons: [4, 6, 4, 1, 8, 4, 9, 6, 4, 2, 9, 6, 4, 7, 1],
     accents: ['#0F172A', '#1E3A8A', '#78350F', '#111827', '#312E81'],
-    fonts: ['Georgia', 'Merriweather', 'Inter', 'Source Sans 3', 'Lato'],
+    fonts: ['Lora', 'Merriweather', 'Inter', 'Source Sans 3', 'Lato'],
     highlight: 'Executive Summary Banner & KPI Blocks'
   },
   {
@@ -106,7 +106,7 @@ const CATEGORY_SPECS = [
     ],
     skeletons: [10, 10, 1, 10, 6, 1, 10, 6, 10, 10],
     accents: ['#1E293B', '#065F46', '#1E40AF', '#374151', '#4C1D95'],
-    fonts: ['Georgia', 'Times New Roman', 'Merriweather', 'Garamond', 'Inter'],
+    fonts: ['Merriweather', 'Lora', 'Playfair Display', 'IBM Plex Sans', 'Inter'],
     highlight: 'Publications, Licensure & Academic Track'
   }
 ];
@@ -120,11 +120,26 @@ function buildTemplatesRegistry() {
       const code = `TPL-${String(counter).padStart(2, '0')}`;
       const skeletonId = spec.skeletons[idx % spec.skeletons.length];
       const skeleton = LAYOUT_SKELETONS.find((s) => s.id === skeletonId) || LAYOUT_SKELETONS[0];
-      const accentColor = spec.accents[idx % spec.accents.length];
-      const fontFamily = spec.fonts[idx % spec.fonts.length];
-      const density = skeletonId === 5 || skeletonId === 8 ? 'compact' : skeletonId === 9 ? 'airy' : 'balanced';
+      const accentColor = spec.accents[(idx + counter) % spec.accents.length];
+      const fontFamily = spec.fonts[(idx + Math.floor(counter / 3)) % spec.fonts.length];
+      const density = skeletonId === 5 || skeletonId === 8 ? 'compact' : skeletonId === 9 ? 'spacious' : 'balanced';
       const headerAlign = skeletonId === 6 ? 'center' : 'left';
-      const dividerStyle = skeletonId === 4 ? 'thick' : skeletonId === 6 ? 'double' : skeletonId === 9 ? 'minimal' : 'thin';
+      const dividerStyle =
+        skeletonId === 4
+          ? 'left-bar'
+          : skeletonId === 6
+          ? 'double'
+          : skeletonId === 9
+          ? 'minimal'
+          : skeletonId === 5
+          ? 'thick'
+          : 'thin';
+      const tagStyle =
+        skeletonId === 2 || skeletonId === 3 || skeletonId === 5 || skeletonId === 7
+          ? 'pills'
+          : skeletonId === 8
+          ? 'grid'
+          : 'inline';
 
       list.push({
         id: counter,
@@ -143,12 +158,14 @@ function buildTemplatesRegistry() {
         accentColor,
         headerAlign,
         dividerStyle,
+        tagStyle,
         density,
         layoutConfigJson: JSON.stringify({
           skeleton: skeleton.id,
           skeletonKey: skeleton.key,
           headerAlign,
           dividerStyle,
+          tagStyle,
           density,
           sectionHeaderCase: 'upper',
         }),
@@ -174,6 +191,8 @@ export function findTemplatePreset(templateOrCodeOrId) {
         skeletonName: byCode.skeletonName,
         layoutType: byCode.layoutType,
         atsBadge: byCode.atsBadge,
+        tagStyle: byCode.tagStyle,
+        dividerStyle: byCode.dividerStyle,
       };
     }
     const byId = TEMPLATES_REGISTRY.find((t) => Number(t.id) === Number(templateOrCodeOrId.id));
