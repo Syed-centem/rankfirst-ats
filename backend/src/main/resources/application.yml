@@ -41,6 +41,7 @@ spring:
 
 app:
   mail:
+    brevo-api-key: ${BREVO_API_KEY:}
     resend-api-key: ${RESEND_API_KEY:}
     from-address: ${MAIL_FROM:}
     app-url: ${APP_PUBLIC_URL:https://rankfirst-ats-backend-production.up.railway.app}

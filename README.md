@@ -86,11 +86,14 @@ npm run dev
 ```
 
 ### Real Email OTP & Security Environment Variables
-Configure at least one outbound email provider plus production secrets (either as environment variables or in `application-local.yml`):
-- **Option A — Resend HTTPS API (Recommended on cloud PaaS):**
+Configure at least one free outbound email provider plus production secrets (either as environment variables or in `application-local.yml`):
+- **Option A — Brevo HTTPS API (Recommended, 100% Free Tier — 300 emails/day to ANY email, NO credit card, NO custom domain needed, works on Railway Free/Hobby):**
+  - `BREVO_API_KEY=xkeysib-xxxxxxxxx`
+  - `MAIL_FROM=yourverified@gmail.com`
+- **Option B — Resend HTTPS API (Free 100 emails/day):**
   - `RESEND_API_KEY=re_xxxxxxxxx`
-  - `MAIL_FROM=RankFirst ATS <noreply@yourdomain.com>` (optional, defaults to `onboarding@resend.dev` for verified sender tests)
-- **Option B — SMTP (Gmail App Password or custom TLS SMTP):**
+  - `MAIL_FROM=RankFirst ATS <noreply@yourdomain.com>`
+- **Option C — SMTP (Localhost or Railway Pro+, e.g., Gmail App Password):**
   - `MAIL_HOST=smtp.gmail.com` (default)
   - `MAIL_PORT=587` (default)
   - `MAIL_USERNAME=you@gmail.com`

@@ -52,6 +52,9 @@ public class EmailDispatchService {
     @Value("${app.mail.resend-api-key:}")
     private String resendApiKey = "";
 
+    @Value("${app.mail.brevo-api-key:}")
+    private String brevoApiKey = "";
+
     @Value("${app.mail.from-address:}")
     private String configuredFromAddress = "";
 
@@ -66,7 +69,11 @@ public class EmailDispatchService {
     }
 
     public boolean isConfigured() {
-        return hasResend() || hasSmtp();
+        return hasBrevo() || hasResend() || hasSmtp();
+    }
+
+    private boolean hasBrevo() {
+        return brevoApiKey != null && !brevoApiKey.isBlank();
     }
 
     private boolean hasResend() {
@@ -84,7 +91,7 @@ public class EmailDispatchService {
             throw new ApiException(
                     HttpStatus.SERVICE_UNAVAILABLE,
                     "EMAIL_SERVICE_NOT_CONFIGURED",
-                    "Real email verification is enabled, but no mail provider is configured. Set RESEND_API_KEY or MAIL_USERNAME + MAIL_PASSWORD on the server."
+                    "Real email verification is enabled, but no free mail provider key is configured. Set BREVO_API_KEY, MAIL_USERNAME + MAIL_PASSWORD, or RESEND_API_KEY."
             );
         }
 
@@ -117,6 +124,10 @@ public class EmailDispatchService {
     }
 
     private void deliver(String toEmail, String subject, String htmlBody, String textBody) {
+        if (hasBrevo()) {
+            deliverViaBrevo(toEmail, subject, htmlBody, textBody);
+            return;
+        }
         if (hasResend()) {
             deliverViaResend(toEmail, subject, htmlBody, textBody);
             return;
@@ -130,6 +141,50 @@ public class EmailDispatchService {
                 "EMAIL_SERVICE_NOT_CONFIGURED",
                 "No outbound email provider configured."
         );
+    }
+
+    private void deliverViaBrevo(String toEmail, String subject, String htmlBody, String textBody) {
+        try {
+            String fromEmail = (configuredFromAddress != null && !configuredFromAddress.isBlank())
+                    ? extractBareEmail(configuredFromAddress.trim())
+                    : (smtpUsername != null && !smtpUsername.isBlank() ? smtpUsername.trim() : "noreply@rankfirst-ats.app");
+
+            Map<String, Object> payload = new LinkedHashMap<>();
+            payload.put("sender", Map.of("name", "RankFirst ATS Security", "email", fromEmail));
+            payload.put("to", List.of(Map.of("email", toEmail)));
+            payload.put("subject", subject);
+            payload.put("htmlContent", htmlBody);
+            payload.put("textContent", textBody);
+
+            String json = objectMapper.writeValueAsString(payload);
+            HttpRequest request = HttpRequest.newBuilder()
+                    .uri(URI.create("https://api.brevo.com/v3/smtp/email"))
+                    .timeout(Duration.ofSeconds(15))
+                    .header("api-key", brevoApiKey.trim())
+                    .header("Content-Type", "application/json")
+                    .header("Accept", "application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString(json, StandardCharsets.UTF_8))
+                    .build();
+
+            HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+            if (response.statusCode() < 200 || response.statusCode() >= 300) {
+                log.error("Brevo API error status={} body={}", response.statusCode(), response.body());
+                throw new ApiException(
+                        HttpStatus.BAD_GATEWAY,
+                        "EMAIL_DELIVERY_FAILED",
+                        "Unable to deliver verification email via Brevo right now. Please try again shortly."
+                );
+            }
+        } catch (ApiException ex) {
+            throw ex;
+        } catch (Exception ex) {
+            log.error("Brevo email dispatch failure", ex);
+            throw new ApiException(
+                    HttpStatus.BAD_GATEWAY,
+                    "EMAIL_DELIVERY_FAILED",
+                    "Email service failed to dispatch verification code. Please try again."
+            );
+        }
     }
 
     private void deliverViaResend(String toEmail, String subject, String htmlBody, String textBody) {
