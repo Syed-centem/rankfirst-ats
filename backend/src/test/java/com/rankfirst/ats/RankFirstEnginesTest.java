@@ -176,4 +176,49 @@ class RankFirstEnginesTest {
                 () -> mailDispatch.sendVerificationOtp("candidate@example.com", "123456", 10));
         assertEquals("EMAIL_SERVICE_NOT_CONFIGURED", mailEx.getCode());
     }
+
+    @Test
+    void pastedResumeScoringAccuratelyDifferentiatesStrongWeakAndEmptyResumes() {
+        ResumeRescueParser parser = new ResumeRescueParser(new DocumentTextExtractor());
+
+        // 1. Minimal / non-resume text must receive low score and ZERO fabricated Java/Spring Boot skills
+        var garbage = parser.auditRawText("pasted.txt", "hello world i want a job please", false, false);
+        assertTrue(garbage.getLegacyAtsScore() < 35, "Expected low score for non-resume text, got " + garbage.getLegacyAtsScore());
+        assertTrue(garbage.getParsedProfile().getTechnicalSkills().isEmpty(), "Should not hallucinate default skills on blank text");
+
+        // 2. Strong, quantified, complete ATS resume must accurately score >= 82
+        String strongResume = """
+                Ananya Sharma
+                Backend Software Engineer | Java, Spring Boot & Microservices
+                ananya.sharma@gmail.com | +91 98110 24567 | Bengaluru, India | linkedin.com/in/ananya-sharma | github.com/ananyasharma
+
+                PROFESSIONAL SUMMARY
+                Backend Engineer with 2+ years designing distributed Spring Boot APIs, Redis caches, and high-throughput PostgreSQL services serving 150k+ daily active users.
+
+                TECHNICAL SKILLS
+                Languages & Frameworks: Java, Spring Boot, Spring Security, Hibernate, JPA, Python, FastAPI
+                Databases & Cloud: PostgreSQL, MySQL, Redis, Docker, Kubernetes, AWS, Kafka, CI/CD, Git
+
+                EXPERIENCE
+                Software Engineer — Razorpay (Jun 2024 - Present)
+                • Architected payment settlement REST APIs in Spring Boot handling 25,000+ transactions per hour with 99.98% uptime.
+                • Optimized PostgreSQL composite indexes and Redis caching, cutting P95 latency by 62% from 480ms to 180ms.
+                • Automated CI/CD pipelines with Docker and GitHub Actions, reducing deployment turnaround by 45%.
+
+                PROJECTS
+                DistributeQueue — Event Broker | Java, Kafka, Redis (2024)
+                • Engineered a dead-letter retry consumer supporting 10k+ events/sec with 0 data loss in integration chaos tests.
+
+                EDUCATION
+                NIT Surathkal
+                B.Tech Computer Science & Engineering (2020 - 2024) | CGPA: 9.1 / 10.0
+                """;
+        var strong = parser.auditRawText("strong.txt", strongResume, false, false);
+        assertTrue(strong.getLegacyAtsScore() >= 82, "Expected >= 82 for strong quantified resume, got " + strong.getLegacyAtsScore());
+        assertTrue(strong.getParsedProfile().getSummaryText().contains("150k+"));
+        assertFalse(strong.getParsedProfile().getExperience().isEmpty());
+        assertFalse(strong.getParsedProfile().getProjects().isEmpty());
+        assertEquals("9.1 / 10.0", strong.getParsedProfile().getEducation().get(0).getGpaOrScore());
+        assertTrue(strong.getLegacyAtsScore() > garbage.getLegacyAtsScore() + 45);
+    }
 }

@@ -293,7 +293,10 @@ export default function RescueLandingView({ onApplyRescuedProfile, onNavigate, o
               <textarea
                 rows={4}
                 value={rawText}
-                onChange={(e) => setRawText(e.target.value)}
+                onChange={(e) => {
+                  setRawText(e.target.value);
+                  setSelectedFile(null);
+                }}
                 placeholder="Paste raw text from your current resume..."
                 className="w-full bg-slate-900 border border-white/10 rounded-xl p-3 text-xs text-slate-200 font-mono focus:outline-none focus:border-indigo-500"
               />
@@ -439,32 +442,104 @@ looking for job  - helped fix bugs
             </div>
 
             {auditResult ? (
-              <div className="space-y-3 text-xs text-slate-200 bg-slate-900/70 rounded-xl p-4 border border-white/5">
-                <div className="font-bold text-sm text-white">
-                  {auditResult.parsedProfile.personalInfo.fullName}
-                </div>
-                <div className="text-slate-400 font-mono text-[11px]">
-                  {[
-                    auditResult.parsedProfile.personalInfo.email || 'Add Email',
-                    auditResult.parsedProfile.personalInfo.phone || 'Add Phone',
-                    auditResult.parsedProfile.personalInfo.linkedinUrl || 'Add LinkedIn',
-                  ].join(' | ')}
-                </div>
+              <div className="space-y-3 text-xs text-slate-200 bg-slate-900/70 rounded-xl p-4 border border-white/5 max-h-[380px] overflow-y-auto custom-scrollbar">
                 <div>
-                  <span className="text-[10px] uppercase tracking-wider text-emerald-400 font-bold">
-                    Normalized Technical Skills
-                  </span>
-                  <div className="mt-1.5 flex flex-wrap gap-1.5">
-                    {(auditResult.parsedProfile.technicalSkills?.[0]?.skills || []).map((s) => (
-                      <span key={s} className="px-2 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/25 text-emerald-300 text-[11px]">
-                        {s}
-                      </span>
-                    ))}
+                  <div className="font-bold text-sm text-white">
+                    {auditResult.parsedProfile.personalInfo.fullName}
+                  </div>
+                  {auditResult.parsedProfile.personalInfo.headline && (
+                    <div className="text-[11px] text-indigo-300 font-medium mt-0.5">
+                      {auditResult.parsedProfile.personalInfo.headline}
+                    </div>
+                  )}
+                  <div className="text-slate-400 font-mono text-[11px] mt-0.5">
+                    {[
+                      auditResult.parsedProfile.personalInfo.email || 'Missing Email',
+                      auditResult.parsedProfile.personalInfo.phone || 'Missing Phone',
+                      auditResult.parsedProfile.personalInfo.linkedinUrl || auditResult.parsedProfile.personalInfo.githubUrl || 'Missing Portfolio URL',
+                    ].join(' | ')}
                   </div>
                 </div>
+
+                {auditResult.parsedProfile.summaryText && (
+                  <div>
+                    <span className="text-[10px] uppercase tracking-wider text-sky-400 font-bold">
+                      Parsed Summary
+                    </span>
+                    <p className="text-[11px] text-slate-300 mt-0.5 leading-relaxed">
+                      {auditResult.parsedProfile.summaryText}
+                    </p>
+                  </div>
+                )}
+
+                <div>
+                  <span className="text-[10px] uppercase tracking-wider text-emerald-400 font-bold">
+                    Extracted Skills ({(auditResult.parsedProfile.technicalSkills?.[0]?.skills || []).length})
+                  </span>
+                  {(auditResult.parsedProfile.technicalSkills?.[0]?.skills || []).length > 0 ? (
+                    <div className="mt-1.5 flex flex-wrap gap-1.5">
+                      {auditResult.parsedProfile.technicalSkills[0].skills.map((s) => (
+                        <span key={s} className="px-2 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/25 text-emerald-300 text-[11px]">
+                          {s}
+                        </span>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-[11px] text-amber-400 mt-0.5">No explicit technical skills detected in pasted text.</p>
+                  )}
+                </div>
+
+                {auditResult.parsedProfile.experience?.length > 0 && (
+                  <div>
+                    <span className="text-[10px] uppercase tracking-wider text-violet-400 font-bold">
+                      Parsed Experience ({auditResult.parsedProfile.experience.length})
+                    </span>
+                    <div className="mt-1 space-y-1.5">
+                      {auditResult.parsedProfile.experience.map((exp, i) => (
+                        <div key={i} className="text-[11px] text-slate-300 bg-slate-950/60 rounded-lg p-2 border border-white/5">
+                          <div className="font-semibold text-white">
+                            {exp.title}{exp.company ? ` — ${exp.company}` : ''} {(exp.startDate || exp.endDate) ? `(${[exp.startDate, exp.endDate].filter(Boolean).join(' – ')})` : ''}
+                          </div>
+                          {exp.bullets?.slice(0, 2).map((b, bi) => (
+                            <div key={bi} className="text-slate-400 pl-2 mt-0.5">• {b}</div>
+                          ))}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {auditResult.parsedProfile.projects?.length > 0 && (
+                  <div>
+                    <span className="text-[10px] uppercase tracking-wider text-teal-400 font-bold">
+                      Parsed Projects ({auditResult.parsedProfile.projects.length})
+                    </span>
+                    <div className="mt-1 space-y-1">
+                      {auditResult.parsedProfile.projects.map((p, i) => (
+                        <div key={i} className="text-[11px] text-slate-300">
+                          • <span className="font-semibold text-white">{p.name}</span>{p.roleOrTechStack ? ` (${p.roleOrTechStack})` : ''}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {auditResult.parsedProfile.education?.length > 0 && (
+                  <div>
+                    <span className="text-[10px] uppercase tracking-wider text-amber-400 font-bold">
+                      Parsed Education
+                    </span>
+                    {auditResult.parsedProfile.education.map((ed, i) => (
+                      <div key={i} className="text-[11px] text-slate-300 mt-0.5">
+                        {ed.institution}{ed.degree ? ` — ${ed.degree}` : ''}{ed.endDate ? ` (${ed.endDate})` : ''}{ed.gpaOrScore ? ` · ${ed.gpaOrScore}` : ''}
+                      </div>
+                    ))}
+                  </div>
+                )}
+
                 <div>
                   <span className="text-[10px] uppercase tracking-wider text-indigo-400 font-bold">
-                    Auto-Fixes Applied
+                    Recommended Fixes
                   </span>
                   <ul className="mt-1 space-y-1 text-[11px] text-slate-300 list-disc pl-4">
                     {auditResult.issues.map((i, idx) => (
