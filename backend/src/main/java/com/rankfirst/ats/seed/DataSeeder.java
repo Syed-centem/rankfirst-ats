@@ -7,6 +7,7 @@ import com.rankfirst.ats.repository.ResumeTemplateRepository;
 import com.rankfirst.ats.repository.RoleGuideRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
@@ -19,11 +20,21 @@ public class DataSeeder implements CommandLineRunner {
     private final ResumeTemplateRepository templateRepository;
     private final RoleGuideRepository roleGuideRepository;
     private final ObjectMapper objectMapper;
+    private final JdbcTemplate jdbcTemplate;
 
     @Override
     public void run(String... args) throws Exception {
+        ensureEncryptedPhoneColumnCapacity();
         seed100Templates();
         seed12RoleGuides();
+    }
+
+    private void ensureEncryptedPhoneColumnCapacity() {
+        try {
+            jdbcTemplate.execute("ALTER TABLE master_profiles MODIFY COLUMN phone VARCHAR(512)");
+        } catch (Exception ignored) {
+            // Column may already be expanded or running against an incompatible embedded dialect in unit tests
+        }
     }
 
     private void seed100Templates() {
