@@ -27,9 +27,8 @@ export default function ResumeSheetRenderer({
   enablePrintPortal = false,
 }) {
   const [portalEl, setPortalEl] = useState(null);
-  const measureRef = useRef(null);
-  const [autoScale, setAutoScale] = useState(1.0);
-  const [boxHeight, setBoxHeight] = useState(null);
+  const screenBodyRef = useRef(null);
+  const printBodyRef = useRef(null);
 
   useEffect(() => {
     if (!enablePrintPortal || typeof document === 'undefined') return;
@@ -41,6 +40,7 @@ export default function ResumeSheetRenderer({
     }
     setPortalEl(el);
   }, [enablePrintPortal]);
+
   const preset = findTemplatePreset(template);
   const skeleton = preset?.skeleton || 1;
   const info = content?.personalInfo || {};
@@ -63,8 +63,7 @@ export default function ResumeSheetRenderer({
 
   const autoFit = paperConfig?.autoFit !== false;
   const manualScale = paperConfig?.fitScale ?? 1.0;
-  const activeScale = autoFit ? autoScale : manualScale;
-  const pageMargin = paperConfig?.marginPx ?? (skeleton === 9 ? 36 : skeleton === 5 ? 22 : 28);
+  const pageMargin = paperConfig?.marginPx ?? (skeleton === 9 ? 34 : skeleton === 5 ? 22 : 28);
   const regionPreset = paperConfig?.regionPreset || 'INDIA';
   const customTitles = {
     ...DEFAULT_SECTION_TITLES,
@@ -73,26 +72,73 @@ export default function ResumeSheetRenderer({
   };
 
   const effectiveDensity = densityMode || layout.density;
-  const compact = effectiveDensity === 'compact' || skeleton === 5 || activeScale < 0.92;
-  const spacious = (effectiveDensity === 'spacious' || skeleton === 9 || (autoFit && activeScale > 1.08)) && activeScale >= 0.96;
 
   useLayoutEffect(() => {
-    const el = measureRef.current;
+    const el = screenBodyRef.current;
     if (!el) return;
-    const naturalH = el.scrollHeight;
-    if (!naturalH || naturalH < 120) return;
 
-    const targetPageH = 1122 - (skeleton === 2 ? 0 : pageMargin * 2) - 4;
-    if (autoFit) {
-      const ideal = Math.max(0.76, Math.min(1.22, Number((targetPageH / naturalH).toFixed(2))));
-      if (Math.abs(ideal - autoScale) > 0.03) {
-        setAutoScale(ideal);
+    const applyVars = (s, g) => {
+      el.style.setProperty('--rf-s', String(s));
+      el.style.setProperty('--rf-g', String(g));
+      if (printBodyRef.current) {
+        printBodyRef.current.style.setProperty('--rf-s', String(s));
+        printBodyRef.current.style.setProperty('--rf-g', String(g));
       }
-      setBoxHeight(Math.round(naturalH * ideal));
-    } else {
-      setBoxHeight(Math.round(naturalH * manualScale));
+    };
+
+    if (!autoFit) {
+      const g = manualScale >= 1 ? 1 + (manualScale - 1) * 1.4 : Math.max(0.55, manualScale);
+      applyVars(manualScale, g);
+      return;
     }
-  }, [content, skeleton, fontFamily, accent, pageMargin, autoFit, manualScale, effectiveDensity]);
+
+    const densityGapMult = effectiveDensity === 'compact' ? 0.85 : effectiveDensity === 'spacious' ? 1.15 : 1.0;
+    const targetH = 1122 - (skeleton === 2 ? 0 : pageMargin * 2) - 8;
+
+    applyVars(1.0, densityGapMult);
+    const baseH = el.scrollHeight;
+    if (!baseH || baseH < 100) return;
+
+    if (baseH > targetH) {
+      let lo = 0;
+      let hi = 1;
+      let bestS = 0.6;
+      let bestG = 0.45 * densityGapMult;
+      for (let i = 0; i < 8; i++) {
+        const mid = (lo + hi) / 2;
+        const s = Number((0.58 + 0.42 * mid).toFixed(3));
+        const g = Number(((0.42 + 0.58 * mid) * densityGapMult).toFixed(3));
+        applyVars(s, g);
+        if (el.scrollHeight <= targetH) {
+          bestS = s;
+          bestG = g;
+          lo = mid;
+        } else {
+          hi = mid;
+        }
+      }
+      applyVars(bestS, bestG);
+    } else if (baseH < targetH * 0.91) {
+      let lo = 0;
+      let hi = 1;
+      let bestS = 1.0;
+      let bestG = densityGapMult;
+      for (let i = 0; i < 8; i++) {
+        const mid = (lo + hi) / 2;
+        const s = Number((1.0 + 0.16 * mid).toFixed(3));
+        const g = Number(((1.0 + 0.95 * mid) * densityGapMult).toFixed(3));
+        applyVars(s, g);
+        if (el.scrollHeight <= targetH * 0.96) {
+          bestS = s;
+          bestG = g;
+          lo = mid;
+        } else {
+          hi = mid;
+        }
+      }
+      applyVars(bestS, bestG);
+    }
+  }, [content, skeleton, fontFamily, accent, pageMargin, autoFit, manualScale, effectiveDensity, portalEl]);
 
   const order = content?.sectionOrder?.length
     ? content.sectionOrder
@@ -108,7 +154,8 @@ export default function ResumeSheetRenderer({
     stripProto(info.portfolioUrl),
   ].filter(Boolean);
 
-  const sectionSpacing = compact ? 'mt-2.5' : spacious ? 'mt-5' : 'mt-3.5';
+  const sectionMarginStyle = { marginTop: 'calc(13px * var(--rf-g, 1))' };
+  const itemSpacingStyle = { display: 'flex', flexDirection: 'column', gap: 'calc(7px * var(--rf-g, 1))' };
 
   const getHeadingStyle = (onDarkSidebar = false) => {
     if (onDarkSidebar) {
@@ -160,7 +207,7 @@ export default function ResumeSheetRenderer({
       case 'SUMMARY':
         if (!content?.summaryText?.trim()) return null;
         return (
-          <p className={`${inSidebar ? 'text-[10px]' : 'text-[10.8px]'} leading-[1.48] ${bodyTextCls}`}>
+          <p className={`${inSidebar ? 'text-[0.94em]' : 'text-[1em]'} leading-[1.46] ${bodyTextCls}`}>
             {content.summaryText}
           </p>
         );
@@ -171,7 +218,7 @@ export default function ResumeSheetRenderer({
           return (
             <div className="grid grid-cols-2 gap-1.5">
               {content.technicalSkills.map((grp, i) => (
-                <div key={i} className="bg-slate-50 border border-slate-200 rounded px-2 py-1.5 text-[10px]">
+                <div key={i} className="bg-slate-50 border border-slate-200 rounded px-2 py-1.5 text-[0.93em]">
                   <div className="font-bold text-slate-900 mb-0.5">{grp.category}</div>
                   <div className="text-slate-700 leading-snug">{(grp.skills || []).join(' · ')}</div>
                 </div>
@@ -184,12 +231,12 @@ export default function ResumeSheetRenderer({
             <div className="space-y-1.5">
               {content.technicalSkills.map((grp, i) => (
                 <div key={i}>
-                  <div className={`text-[9.8px] font-bold mb-0.5 ${titleTextCls}`}>{grp.category}</div>
+                  <div className={`text-[0.92em] font-bold mb-0.5 ${titleTextCls}`}>{grp.category}</div>
                   <div className="flex flex-wrap gap-1">
                     {(grp.skills || []).map((sk, si) => (
                       <span
                         key={si}
-                        className={`px-1.5 py-0.5 rounded text-[9.2px] font-medium ${
+                        className={`px-1.5 py-0.5 rounded text-[0.86em] font-medium ${
                           inDarkSidebar
                             ? 'bg-white/15 text-white border border-white/20'
                             : 'bg-slate-100 text-slate-800 border border-slate-200/90'
@@ -207,7 +254,7 @@ export default function ResumeSheetRenderer({
         return (
           <div className="space-y-0.5">
             {content.technicalSkills.map((grp, i) => (
-              <div key={i} className="text-[10.8px] leading-snug text-slate-700">
+              <div key={i} className="text-[1em] leading-snug text-slate-700">
                 <span className="font-bold text-slate-900">{grp.category}: </span>
                 <span>{(grp.skills || []).join(', ')}</span>
               </div>
@@ -218,7 +265,7 @@ export default function ResumeSheetRenderer({
       case 'EXPERIENCE':
         if (!content?.experience?.length) return null;
         return (
-          <div className={`space-y-2 ${isTimeline ? 'pl-3.5 border-l-2' : ''}`} style={isTimeline ? { borderColor: accent } : undefined}>
+          <div className={isTimeline ? 'pl-3.5 border-l-2' : ''} style={{ ...itemSpacingStyle, ...(isTimeline ? { borderColor: accent } : {}) }}>
             {content.experience.map((exp, i) => {
               const dateRange = [exp.startDate, exp.current ? 'Present' : exp.endDate].filter(Boolean).join(' – ');
               const rightMeta = [exp.location, dateRange].filter(Boolean).join(' | ');
@@ -231,13 +278,13 @@ export default function ResumeSheetRenderer({
                     />
                   )}
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <div className={`text-[11px] font-bold ${titleTextCls}`}>
+                    <div className={`text-[1.03em] font-bold ${titleTextCls}`}>
                       {exp.title}
                       {exp.company && <span className={`font-semibold ${mutedTextCls}`}> — {exp.company}</span>}
                     </div>
-                    {rightMeta && <div className={`text-[9.5px] italic ${mutedTextCls}`}>{rightMeta}</div>}
+                    {rightMeta && <div className={`text-[0.89em] italic ${mutedTextCls}`}>{rightMeta}</div>}
                   </div>
-                  <ul className={`mt-0.5 space-y-0.5 list-disc pl-4 text-[10.4px] leading-[1.42] ${bodyTextCls}`}>
+                  <ul className={`mt-0.5 space-y-0.5 list-disc pl-4 text-[0.97em] leading-[1.42] ${bodyTextCls}`}>
                     {(exp.bullets || []).filter(Boolean).map((b, bi) => (
                       <li key={bi}>{b}</li>
                     ))}
@@ -251,7 +298,7 @@ export default function ResumeSheetRenderer({
       case 'PROJECTS':
         if (!content?.projects?.length) return null;
         return (
-          <div className={`space-y-2 ${isTimeline ? 'pl-3.5 border-l-2' : ''}`} style={isTimeline ? { borderColor: accent } : undefined}>
+          <div className={isTimeline ? 'pl-3.5 border-l-2' : ''} style={{ ...itemSpacingStyle, ...(isTimeline ? { borderColor: accent } : {}) }}>
             {content.projects.map((proj, i) => (
               <div key={i} className="relative">
                 {isTimeline && (
@@ -261,22 +308,22 @@ export default function ResumeSheetRenderer({
                   />
                 )}
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <div className={`text-[11px] font-bold ${titleTextCls}`}>
+                  <div className={`text-[1.03em] font-bold ${titleTextCls}`}>
                     {proj.name}
                     {proj.roleOrTechStack && (
                       <span className={`font-normal italic ${mutedTextCls}`}> | {proj.roleOrTechStack}</span>
                     )}
                     {proj.link?.trim() && (
-                      <span className="font-normal text-[9.5px] text-indigo-700 ml-1.5">
+                      <span className="font-normal text-[0.89em] text-indigo-700 ml-1.5">
                         ({stripProto(proj.link)})
                       </span>
                     )}
                   </div>
                   {proj.duration?.trim() && (
-                    <span className={`text-[9.5px] italic shrink-0 ${mutedTextCls}`}>{proj.duration}</span>
+                    <span className={`text-[0.89em] italic shrink-0 ${mutedTextCls}`}>{proj.duration}</span>
                   )}
                 </div>
-                <ul className={`mt-0.5 space-y-0.5 list-disc pl-4 text-[10.4px] leading-[1.42] ${bodyTextCls}`}>
+                <ul className={`mt-0.5 space-y-0.5 list-disc pl-4 text-[0.97em] leading-[1.42] ${bodyTextCls}`}>
                   {(proj.bullets || []).filter(Boolean).map((b, bi) => (
                     <li key={bi}>{b}</li>
                   ))}
@@ -289,13 +336,13 @@ export default function ResumeSheetRenderer({
       case 'EDUCATION':
         if (!content?.education?.length) return null;
         return (
-          <div className="space-y-1.5">
+          <div style={itemSpacingStyle}>
             {content.education.map((ed, i) => {
               const yearRange =
                 ed.startDate && ed.endDate ? `${ed.startDate}–${ed.endDate}` : ed.endDate || ed.startDate || '';
               const meta = [yearRange, ed.gpaOrScore].filter(Boolean).join(' | ');
               return (
-                <div key={i} className={`flex flex-wrap items-baseline justify-between gap-1.5 ${inSidebar ? 'text-[10px]' : 'text-[10.6px]'}`}>
+                <div key={i} className={`flex flex-wrap items-baseline justify-between gap-1.5 ${inSidebar ? 'text-[0.94em]' : 'text-[0.99em]'}`}>
                   <div>
                     <span className={`font-bold ${titleTextCls}`}>
                       {ed.degree}
@@ -303,7 +350,7 @@ export default function ResumeSheetRenderer({
                     </span>
                     {ed.institution && <span className={bodyTextCls}> — {ed.institution}</span>}
                   </div>
-                  {meta && <div className={`text-[9.6px] ${mutedTextCls}`}>{meta}</div>}
+                  {meta && <div className={`text-[0.9em] ${mutedTextCls}`}>{meta}</div>}
                 </div>
               );
             })}
@@ -313,7 +360,7 @@ export default function ResumeSheetRenderer({
       case 'CERTIFICATIONS':
         if (!content?.certifications?.length) return null;
         return (
-          <ul className={`space-y-0.5 list-disc pl-4 ${inSidebar ? 'text-[9.8px]' : 'text-[10.4px]'} ${bodyTextCls}`}>
+          <ul className={`space-y-0.5 list-disc pl-4 ${inSidebar ? 'text-[0.92em]' : 'text-[0.97em]'} ${bodyTextCls}`}>
             {content.certifications.map((c, i) => (
               <li key={i}>
                 <span className={`font-semibold ${titleTextCls}`}>{c.name}</span>
@@ -327,7 +374,7 @@ export default function ResumeSheetRenderer({
       case 'ACHIEVEMENTS':
         if (!content?.achievements?.length) return null;
         return (
-          <ul className={`space-y-0.5 list-disc pl-4 text-[10.4px] ${bodyTextCls}`}>
+          <ul className={`space-y-0.5 list-disc pl-4 text-[0.97em] ${bodyTextCls}`}>
             {content.achievements.filter(Boolean).map((a, i) => (
               <li key={i}>{a}</li>
             ))}
@@ -337,7 +384,7 @@ export default function ResumeSheetRenderer({
       case 'LANGUAGES':
         if (!content?.languages?.length) return null;
         return (
-          <div className={`${inSidebar ? 'text-[9.8px]' : 'text-[10.4px]'} ${bodyTextCls}`}>
+          <div className={`${inSidebar ? 'text-[0.92em]' : 'text-[0.97em]'} ${bodyTextCls}`}>
             {content.languages.filter(Boolean).join('  •  ')}
           </div>
         );
@@ -352,11 +399,10 @@ export default function ResumeSheetRenderer({
     if (!inner) return null;
     const title = customTitles[key] || DEFAULT_SECTION_TITLES[key] || key;
 
-    // Skeleton 9 (Swiss Minimalist): crisp 3/9 grid row
     if (skeleton === 9 && !opts.inSidebar) {
       return (
-        <section key={key} className="mt-4 pt-3 border-t border-slate-200 grid grid-cols-12 gap-3 items-start">
-          <div className="col-span-3 text-[9.5px] font-bold uppercase tracking-[0.12em] pt-0.5" style={{ color: accent }}>
+        <section key={key} style={{ marginTop: 'calc(14px * var(--rf-g, 1))', paddingTop: 'calc(10px * var(--rf-g, 1))' }} className="border-t border-slate-200 grid grid-cols-12 gap-3 items-start">
+          <div className="col-span-3 text-[0.9em] font-bold uppercase tracking-[0.12em] pt-0.5" style={{ color: accent }}>
             {title}
           </div>
           <div className="col-span-9">{inner}</div>
@@ -365,9 +411,9 @@ export default function ResumeSheetRenderer({
     }
 
     return (
-      <section key={key} className={sectionSpacing}>
+      <section key={key} style={sectionMarginStyle}>
         <h2
-          className={`text-[10.5px] font-bold uppercase tracking-wider pb-0.5 mb-1.5 ${
+          className={`text-[0.98em] font-bold uppercase tracking-wider pb-0.5 mb-1.5 ${
             skeleton === 6 ? 'text-center font-serif' : ''
           }`}
           style={getHeadingStyle(opts.inDarkSidebar)}
@@ -386,7 +432,7 @@ export default function ResumeSheetRenderer({
   const renderSheetNode = (forPrint = false) => (
     <div
       id={forPrint ? undefined : sheetId}
-      className="resume-sheet-paper bg-white text-slate-900 mx-auto shadow-[0_28px_70px_-15px_rgba(0,0,0,0.9)] ring-1 ring-white/20 rounded-sm w-[794px] min-h-0 relative overflow-hidden"
+      className="resume-sheet-paper bg-white text-slate-900 mx-auto shadow-[0_28px_70px_-15px_rgba(0,0,0,0.9)] ring-1 ring-white/20 rounded-sm w-[794px] relative"
       style={{
         fontFamily: `"${fontFamily}", "Inter", sans-serif`,
         zoom: forPrint ? 1 : zoom / 100,
@@ -407,27 +453,23 @@ export default function ResumeSheetRenderer({
         </div>
       )}
 
-      {/* Inner Fit-to-1-Page box so sidebars/banners stay full-bleed with zero awkward bottom void */}
-      <div style={boxHeight ? { height: `${boxHeight}px`, overflow: 'hidden' } : undefined}>
-        <div
-          ref={forPrint ? undefined : measureRef}
-          style={{
-            width: `${100 / activeScale}%`,
-            transform: `scale(${activeScale})`,
-            transformOrigin: 'top left',
-          }}
-        >
-        {/* Skeleton 2: Full-Height Modern Left Sidebar (30/70) */}
+      {/* CSS-variable scaled inner sheet — zero horizontal shrink, zero clipping */}
+      <div
+        ref={forPrint ? printBodyRef : screenBodyRef}
+        style={{
+          fontSize: 'calc(10.7px * var(--rf-s, 1))',
+        }}
+      >
         {skeleton === 2 ? (
-          <div className="grid grid-cols-12" style={{ minHeight: forPrint ? '297mm' : '100%', margin: 0 }}>
+          <div className="grid grid-cols-12" style={{ minHeight: forPrint ? '297mm' : undefined, margin: 0 }}>
             <aside className="col-span-4 text-white p-5 space-y-3" style={{ backgroundColor: accent }}>
               <div className="pb-3 border-b border-white/25">
-                <h1 className="text-xl font-bold tracking-tight leading-tight text-white">
+                <h1 className="text-[1.9em] font-bold tracking-tight leading-tight text-white">
                   {info.fullName || 'Candidate Name'}
                 </h1>
-                {info.headline && <p className="text-[10.5px] text-white/85 font-medium mt-1">{info.headline}</p>}
+                {info.headline && <p className="text-[0.98em] text-white/85 font-medium mt-1">{info.headline}</p>}
                 {contactItems.length > 0 && (
-                  <div className="mt-2.5 space-y-1 text-[9.5px] text-white/85 break-words">
+                  <div className="mt-2.5 space-y-1 text-[0.89em] text-white/85 break-words">
                     {contactItems.map((item, idx) => (
                       <div key={idx}>{item}</div>
                     ))}
@@ -442,13 +484,12 @@ export default function ResumeSheetRenderer({
           </div>
         ) : (
           <>
-            {/* Header Variants for All Other Skeletons */}
             {skeleton === 4 ? (
-              <header className="rounded-lg p-4 text-white mb-3" style={{ backgroundColor: accent }}>
-                <h1 className="text-2xl font-bold tracking-tight">{info.fullName || 'Candidate Name'}</h1>
-                {info.headline && <p className="text-xs font-medium text-white/90 mt-0.5">{info.headline}</p>}
+              <header className="rounded-lg p-4 text-white mb-2" style={{ backgroundColor: accent }}>
+                <h1 className="text-[2.15em] font-bold tracking-tight leading-tight">{info.fullName || 'Candidate Name'}</h1>
+                {info.headline && <p className="text-[1.08em] font-medium text-white/90 mt-0.5">{info.headline}</p>}
                 {contactItems.length > 0 && (
-                  <p className="text-[10px] text-white/85 mt-1.5 flex flex-wrap gap-x-2 gap-y-0.5">
+                  <p className="text-[0.93em] text-white/85 mt-1.5 flex flex-wrap gap-x-2 gap-y-0.5">
                     {contactItems.map((item, idx) => (
                       <React.Fragment key={idx}>
                         {idx > 0 && <span className="opacity-50">|</span>}
@@ -462,7 +503,7 @@ export default function ResumeSheetRenderer({
               <header
                 className={`${skeleton === 6 ? 'text-center' : layout.headerAlign === 'center' ? 'text-center' : 'text-left'} ${
                   skeleton === 9
-                    ? 'pb-4'
+                    ? 'pb-3.5'
                     : skeleton === 6
                     ? 'pb-3 border-b-4 border-double'
                     : skeleton === 5
@@ -472,26 +513,26 @@ export default function ResumeSheetRenderer({
                 style={{ borderColor: skeleton === 9 ? '#E2E8F0' : accent }}
               >
                 {skeleton === 10 && (
-                  <div className="text-[9px] font-bold uppercase tracking-[0.22em] mb-1" style={{ color: accent }}>
+                  <div className="text-[0.84em] font-bold uppercase tracking-[0.22em] mb-1" style={{ color: accent }}>
                     CURRICULUM VITAE · ACADEMIC &amp; RESEARCH DOSSIER
                   </div>
                 )}
                 <h1
-                  className={`text-2xl font-bold tracking-tight ${
+                  className={`font-bold tracking-tight leading-tight ${
                     skeleton === 6 || skeleton === 10
-                      ? 'font-serif'
+                      ? 'font-serif text-[2.15em]'
                       : skeleton === 9
-                      ? 'tracking-[0.08em] uppercase text-xl'
-                      : ''
+                      ? 'tracking-[0.08em] uppercase text-[1.95em]'
+                      : 'text-[2.15em]'
                   }`}
                   style={{ color: accent }}
                 >
                   {info.fullName || 'Candidate Name'}
                 </h1>
-                {info.headline && <p className="text-xs font-semibold text-slate-600 mt-0.5">{info.headline}</p>}
+                {info.headline && <p className="text-[1.08em] font-semibold text-slate-600 mt-0.5">{info.headline}</p>}
                 {contactItems.length > 0 && (
                   <p
-                    className="text-[10px] text-slate-600 mt-1 flex flex-wrap gap-x-2 gap-y-0.5"
+                    className="text-[0.93em] text-slate-600 mt-1 flex flex-wrap gap-x-2 gap-y-0.5"
                     style={{ justifyContent: skeleton === 6 || layout.headerAlign === 'center' ? 'center' : 'flex-start' }}
                   >
                     {contactItems.map((item, idx) => (
@@ -505,7 +546,6 @@ export default function ResumeSheetRenderer({
               </header>
             )}
 
-            {/* Body Variants */}
             {skeleton === 3 ? (
               <div className="grid grid-cols-12 gap-4 pt-2">
                 <div className="col-span-8">{mainOrder.map((sec) => renderSection(sec))}</div>
@@ -534,7 +574,6 @@ export default function ResumeSheetRenderer({
             )}
           </>
         )}
-        </div>
       </div>
     </div>
   );
