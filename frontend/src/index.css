@@ -91,21 +91,48 @@
   background: rgba(99, 102, 241, 0.65);
 }
 
+@page {
+  size: A4 portrait;
+  margin: 0;
+}
+
+#resume-print-portal {
+  display: none;
+}
+
 @media print {
-  body * {
-    visibility: hidden;
-  }
-  #printable-resume-sheet,
-  #printable-resume-sheet * {
-    visibility: visible;
-  }
-  #printable-resume-sheet {
-    position: absolute;
-    left: 0;
-    top: 0;
-    width: 100%;
-    box-shadow: none !important;
+  html,
+  body {
+    background: #FFFFFF !important;
+    background-image: none !important;
+    color: #0F172A !important;
     margin: 0 !important;
-    padding: 0.4in !important;
+    padding: 0 !important;
+    width: 210mm !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  #root {
+    display: none !important;
+  }
+
+  #resume-print-portal {
+    display: block !important;
+    width: 210mm !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #FFFFFF !important;
+  }
+
+  #resume-print-portal .resume-sheet-paper {
+    width: 210mm !important;
+    max-width: 210mm !important;
+    min-height: 297mm !important;
+    box-shadow: none !important;
+    border: none !important;
+    border-radius: 0 !important;
+    margin: 0 !important;
+    ring: 0 !important;
   }
 }

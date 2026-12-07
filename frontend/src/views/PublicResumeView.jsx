@@ -128,6 +128,7 @@ export default function PublicResumeView({ slug, onExitPublic }) {
         template={effectiveTemplate}
         paperConfig={paperConfig}
         sheetId="public-resume-sheet"
+        enablePrintPortal={true}
       />
     </div>
   );

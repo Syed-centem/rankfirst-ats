@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { findTemplatePreset } from '../data/templatesRegistry';
 
 export const DEFAULT_SECTION_TITLES = {
@@ -23,7 +24,20 @@ export default function ResumeSheetRenderer({
   zoom = 100,
   densityMode = null,
   sheetId = 'printable-resume-sheet',
+  enablePrintPortal = false,
 }) {
+  const [portalEl, setPortalEl] = useState(null);
+
+  useEffect(() => {
+    if (!enablePrintPortal || typeof document === 'undefined') return;
+    let el = document.getElementById('resume-print-portal');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'resume-print-portal';
+      document.body.appendChild(el);
+    }
+    setPortalEl(el);
+  }, [enablePrintPortal]);
   const preset = findTemplatePreset(template);
   const skeleton = preset?.skeleton || 1;
   const info = content?.personalInfo || {};
@@ -346,133 +360,157 @@ export default function ResumeSheetRenderer({
   const mainOrder = order.filter((k) => !sidebarKeys.has(k));
   const sideOrder = order.filter((k) => sidebarKeys.has(k));
 
-  return (
+  const renderSheetNode = (forPrint = false) => (
     <div
-      id={sheetId}
-      className="bg-white text-slate-900 mx-auto shadow-[0_28px_70px_-15px_rgba(0,0,0,0.9)] ring-1 ring-white/20 rounded-sm max-w-[780px] min-h-[860px] origin-top transition-transform duration-200 overflow-hidden"
+      id={forPrint ? undefined : sheetId}
+      className="resume-sheet-paper bg-white text-slate-900 mx-auto shadow-[0_28px_70px_-15px_rgba(0,0,0,0.9)] ring-1 ring-white/20 rounded-sm w-[794px] min-h-[1123px] relative overflow-hidden"
       style={{
         fontFamily: `"${fontFamily}", "Inter", sans-serif`,
-        transform: `scale(${(zoom / 100) * fitScale})`,
+        zoom: forPrint ? 1 : zoom / 100,
         padding: skeleton === 2 ? 0 : `${pageMargin}px`,
+        WebkitPrintColorAdjust: 'exact',
+        printColorAdjust: 'exact',
       }}
     >
-      {/* Skeleton 2: Full-Height Modern Left Sidebar (30/70) */}
-      {skeleton === 2 ? (
-        <div className="grid grid-cols-12 min-h-[860px]">
-          <aside className="col-span-4 text-white p-5 space-y-3" style={{ backgroundColor: accent }}>
-            <div className="pb-3 border-b border-white/25">
-              <h1 className="text-xl font-bold tracking-tight leading-tight text-white">
-                {info.fullName || 'Candidate Name'}
-              </h1>
-              {info.headline && <p className="text-[10.5px] text-white/85 font-medium mt-1">{info.headline}</p>}
-              {contactItems.length > 0 && (
-                <div className="mt-2.5 space-y-1 text-[9.5px] text-white/85 break-words">
-                  {contactItems.map((item, idx) => (
-                    <div key={idx}>{item}</div>
-                  ))}
-                </div>
-              )}
-            </div>
-            {sideOrder.map((sec) => renderSection(sec, { inSidebar: true, inDarkSidebar: true }))}
-          </aside>
-          <main className="col-span-8 p-6 bg-white">
-            {mainOrder.map((sec) => renderSection(sec))}
-          </main>
+      {!forPrint && (
+        <div
+          className="pointer-events-none absolute left-0 right-0 border-b border-dashed border-rose-400/55 print:hidden z-10"
+          style={{ top: '1122px' }}
+          title="Exact A4 Page 1 Bottom Boundary"
+        >
+          <span className="absolute right-2 -top-4 px-1.5 py-0.5 rounded bg-rose-500/90 text-white text-[8px] font-mono font-bold shadow">
+            A4 Page 1 End
+          </span>
         </div>
-      ) : (
-        <>
-          {/* Header Variants for All Other Skeletons */}
-          {skeleton === 4 ? (
-            <header className="rounded-lg p-4 text-white mb-3" style={{ backgroundColor: accent }}>
-              <h1 className="text-2xl font-bold tracking-tight">{info.fullName || 'Candidate Name'}</h1>
-              {info.headline && <p className="text-xs font-medium text-white/90 mt-0.5">{info.headline}</p>}
-              {contactItems.length > 0 && (
-                <p className="text-[10px] text-white/85 mt-1.5 flex flex-wrap gap-x-2 gap-y-0.5">
-                  {contactItems.map((item, idx) => (
-                    <React.Fragment key={idx}>
-                      {idx > 0 && <span className="opacity-50">|</span>}
-                      <span>{item}</span>
-                    </React.Fragment>
-                  ))}
-                </p>
-              )}
-            </header>
-          ) : (
-            <header
-              className={`${skeleton === 6 ? 'text-center' : layout.headerAlign === 'center' ? 'text-center' : 'text-left'} ${
-                skeleton === 9
-                  ? 'pb-4'
-                  : skeleton === 6
-                  ? 'pb-3 border-b-4 border-double'
-                  : skeleton === 5
-                  ? 'pb-2 border-b'
-                  : 'pb-2.5 border-b-2'
-              }`}
-              style={{ borderColor: skeleton === 9 ? '#E2E8F0' : accent }}
-            >
-              {skeleton === 10 && (
-                <div className="text-[9px] font-bold uppercase tracking-[0.22em] mb-1" style={{ color: accent }}>
-                  CURRICULUM VITAE · ACADEMIC &amp; RESEARCH DOSSIER
-                </div>
-              )}
-              <h1
-                className={`text-2xl font-bold tracking-tight ${
-                  skeleton === 6 || skeleton === 10
-                    ? 'font-serif'
-                    : skeleton === 9
-                    ? 'tracking-[0.08em] uppercase text-xl'
-                    : ''
-                }`}
-                style={{ color: accent }}
-              >
-                {info.fullName || 'Candidate Name'}
-              </h1>
-              {info.headline && <p className="text-xs font-semibold text-slate-600 mt-0.5">{info.headline}</p>}
-              {contactItems.length > 0 && (
-                <p
-                  className="text-[10px] text-slate-600 mt-1 flex flex-wrap gap-x-2 gap-y-0.5"
-                  style={{ justifyContent: skeleton === 6 || layout.headerAlign === 'center' ? 'center' : 'flex-start' }}
-                >
-                  {contactItems.map((item, idx) => (
-                    <React.Fragment key={idx}>
-                      {idx > 0 && <span className="text-slate-300">|</span>}
-                      <span>{item}</span>
-                    </React.Fragment>
-                  ))}
-                </p>
-              )}
-            </header>
-          )}
+      )}
 
-          {/* Body Variants */}
-          {skeleton === 3 ? (
-            <div className="grid grid-cols-12 gap-4 pt-2">
-              <div className="col-span-8">{mainOrder.map((sec) => renderSection(sec))}</div>
-              <aside
-                className="col-span-4 bg-slate-50 border-l-2 rounded-r-lg p-3 space-y-2"
-                style={{ borderColor: accent }}
+      {/* Inner Fit-to-1-Page scale so full-bleed sidebars/banners stay edge-to-edge */}
+      <div style={{ zoom: fitScale }}>
+        {/* Skeleton 2: Full-Height Modern Left Sidebar (30/70) */}
+        {skeleton === 2 ? (
+          <div className="grid grid-cols-12 min-h-[1123px]" style={{ margin: 0 }}>
+            <aside className="col-span-4 text-white p-5 space-y-3" style={{ backgroundColor: accent }}>
+              <div className="pb-3 border-b border-white/25">
+                <h1 className="text-xl font-bold tracking-tight leading-tight text-white">
+                  {info.fullName || 'Candidate Name'}
+                </h1>
+                {info.headline && <p className="text-[10.5px] text-white/85 font-medium mt-1">{info.headline}</p>}
+                {contactItems.length > 0 && (
+                  <div className="mt-2.5 space-y-1 text-[9.5px] text-white/85 break-words">
+                    {contactItems.map((item, idx) => (
+                      <div key={idx}>{item}</div>
+                    ))}
+                  </div>
+                )}
+              </div>
+              {sideOrder.map((sec) => renderSection(sec, { inSidebar: true, inDarkSidebar: true }))}
+            </aside>
+            <main className="col-span-8 bg-white" style={{ padding: `${pageMargin}px` }}>
+              {mainOrder.map((sec) => renderSection(sec))}
+            </main>
+          </div>
+        ) : (
+          <>
+            {/* Header Variants for All Other Skeletons */}
+            {skeleton === 4 ? (
+              <header className="rounded-lg p-4 text-white mb-3" style={{ backgroundColor: accent }}>
+                <h1 className="text-2xl font-bold tracking-tight">{info.fullName || 'Candidate Name'}</h1>
+                {info.headline && <p className="text-xs font-medium text-white/90 mt-0.5">{info.headline}</p>}
+                {contactItems.length > 0 && (
+                  <p className="text-[10px] text-white/85 mt-1.5 flex flex-wrap gap-x-2 gap-y-0.5">
+                    {contactItems.map((item, idx) => (
+                      <React.Fragment key={idx}>
+                        {idx > 0 && <span className="opacity-50">|</span>}
+                        <span>{item}</span>
+                      </React.Fragment>
+                    ))}
+                  </p>
+                )}
+              </header>
+            ) : (
+              <header
+                className={`${skeleton === 6 ? 'text-center' : layout.headerAlign === 'center' ? 'text-center' : 'text-left'} ${
+                  skeleton === 9
+                    ? 'pb-4'
+                    : skeleton === 6
+                    ? 'pb-3 border-b-4 border-double'
+                    : skeleton === 5
+                    ? 'pb-2 border-b'
+                    : 'pb-2.5 border-b-2'
+                }`}
+                style={{ borderColor: skeleton === 9 ? '#E2E8F0' : accent }}
               >
-                {sideOrder.map((sec) => renderSection(sec, { inSidebar: true }))}
-              </aside>
-            </div>
-          ) : skeleton === 5 ? (
-            <div>
-              {order
-                .filter((s) => s !== 'CERTIFICATIONS' && s !== 'ACHIEVEMENTS' && s !== 'LANGUAGES')
-                .map((sec) => renderSection(sec))}
-              <div className="grid grid-cols-2 gap-4">
-                <div>{order.includes('CERTIFICATIONS') && renderSection('CERTIFICATIONS')}</div>
-                <div>
-                  {order.includes('ACHIEVEMENTS') && renderSection('ACHIEVEMENTS')}
-                  {order.includes('LANGUAGES') && renderSection('LANGUAGES')}
+                {skeleton === 10 && (
+                  <div className="text-[9px] font-bold uppercase tracking-[0.22em] mb-1" style={{ color: accent }}>
+                    CURRICULUM VITAE · ACADEMIC &amp; RESEARCH DOSSIER
+                  </div>
+                )}
+                <h1
+                  className={`text-2xl font-bold tracking-tight ${
+                    skeleton === 6 || skeleton === 10
+                      ? 'font-serif'
+                      : skeleton === 9
+                      ? 'tracking-[0.08em] uppercase text-xl'
+                      : ''
+                  }`}
+                  style={{ color: accent }}
+                >
+                  {info.fullName || 'Candidate Name'}
+                </h1>
+                {info.headline && <p className="text-xs font-semibold text-slate-600 mt-0.5">{info.headline}</p>}
+                {contactItems.length > 0 && (
+                  <p
+                    className="text-[10px] text-slate-600 mt-1 flex flex-wrap gap-x-2 gap-y-0.5"
+                    style={{ justifyContent: skeleton === 6 || layout.headerAlign === 'center' ? 'center' : 'flex-start' }}
+                  >
+                    {contactItems.map((item, idx) => (
+                      <React.Fragment key={idx}>
+                        {idx > 0 && <span className="text-slate-300">|</span>}
+                        <span>{item}</span>
+                      </React.Fragment>
+                    ))}
+                  </p>
+                )}
+              </header>
+            )}
+
+            {/* Body Variants */}
+            {skeleton === 3 ? (
+              <div className="grid grid-cols-12 gap-4 pt-2">
+                <div className="col-span-8">{mainOrder.map((sec) => renderSection(sec))}</div>
+                <aside
+                  className="col-span-4 bg-slate-50 border-l-2 rounded-r-lg p-3 space-y-2"
+                  style={{ borderColor: accent }}
+                >
+                  {sideOrder.map((sec) => renderSection(sec, { inSidebar: true }))}
+                </aside>
+              </div>
+            ) : skeleton === 5 ? (
+              <div>
+                {order
+                  .filter((s) => s !== 'CERTIFICATIONS' && s !== 'ACHIEVEMENTS' && s !== 'LANGUAGES')
+                  .map((sec) => renderSection(sec))}
+                <div className="grid grid-cols-2 gap-4">
+                  <div>{order.includes('CERTIFICATIONS') && renderSection('CERTIFICATIONS')}</div>
+                  <div>
+                    {order.includes('ACHIEVEMENTS') && renderSection('ACHIEVEMENTS')}
+                    {order.includes('LANGUAGES') && renderSection('LANGUAGES')}
+                  </div>
                 </div>
               </div>
-            </div>
-          ) : (
-            <div>{order.map((sec) => renderSection(sec))}</div>
-          )}
-        </>
-      )}
+            ) : (
+              <div>{order.map((sec) => renderSection(sec))}</div>
+            )}
+          </>
+        )}
+      </div>
     </div>
+  );
+
+  return (
+    <>
+      {renderSheetNode(false)}
+      {enablePrintPortal && portalEl ? createPortal(renderSheetNode(true), portalEl) : null}
+    </>
   );
 }

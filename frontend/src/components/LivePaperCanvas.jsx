@@ -40,7 +40,7 @@ export default function LivePaperCanvas({
   onOpenInterviewPrep,
 }) {
   const [exporting, setExporting] = useState(null);
-  const [zoom, setZoom] = useState(100);
+  const [zoom, setZoom] = useState(82);
   const [densityMode, setDensityMode] = useState(null);
   const [viewMode, setViewMode] = useState('visual'); // 'visual' | 'xray'
   const [showAdjusters, setShowAdjusters] = useState(false);
@@ -381,11 +381,14 @@ export default function LivePaperCanvas({
             </button>
             <button
               type="button"
-              onClick={() => window.print()}
-              className="p-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-300 border border-white/10"
-              title="Browser Print / Vector Save"
+              onClick={() => {
+                if (viewMode !== 'visual') setViewMode('visual');
+                setTimeout(() => window.print(), 60);
+              }}
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-600/20 hover:bg-indigo-600/35 text-indigo-200 border border-indigo-400/40 text-[11px] font-semibold transition"
+              title="Print or Save Exact Console PDF 1:1 (margins, colors, layout & A4 size)"
             >
-              <Printer className="w-3.5 h-3.5" />
+              <Printer className="w-3.5 h-3.5" /> Print / Save Exact
             </button>
           </div>
         </div>
@@ -530,7 +533,7 @@ export default function LivePaperCanvas({
       </div>
 
       {/* Main Preview Viewport */}
-      <div className="bg-gradient-to-b from-slate-950/90 to-[#04070F] border border-white/10 rounded-2xl p-4 sm:p-6 overflow-y-auto custom-scrollbar flex-1 shadow-inner">
+      <div className="bg-gradient-to-b from-slate-950/90 to-[#04070F] border border-white/10 rounded-2xl p-4 sm:p-5 overflow-auto custom-scrollbar flex-1 shadow-inner">
         {viewMode === 'xray' ? (
           <div className="max-w-[780px] mx-auto space-y-4">
             <div className="bg-[#0B1120] border border-emerald-500/30 rounded-xl p-4 space-y-2.5">
@@ -577,6 +580,7 @@ export default function LivePaperCanvas({
             zoom={zoom}
             densityMode={densityMode}
             sheetId="printable-resume-sheet"
+            enablePrintPortal={true}
           />
         )}
       </div>
