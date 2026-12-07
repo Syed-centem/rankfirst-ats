@@ -1,6 +1,7 @@
 package com.rankfirst.ats.controller;
 
 import com.rankfirst.ats.engine.AiCoWriterEngine;
+import com.rankfirst.ats.engine.AssistantChatEngine;
 import com.rankfirst.ats.engine.InterviewPrepEngine;
 import com.rankfirst.ats.engine.LlmAssistantClient;
 import lombok.Data;
@@ -16,6 +17,7 @@ import java.util.Map;
 public class CoWriterController {
 
     private final AiCoWriterEngine coWriterEngine;
+    private final AssistantChatEngine assistantChatEngine;
     private final InterviewPrepEngine interviewPrepEngine;
     private final LlmAssistantClient llmAssistantClient;
 
@@ -64,5 +66,11 @@ public class CoWriterController {
     public ResponseEntity<InterviewPrepEngine.InterviewPrepResponse> interviewPrep(
             @RequestBody InterviewPrepEngine.InterviewPrepRequest request) {
         return ResponseEntity.ok(interviewPrepEngine.generate(request));
+    }
+
+    @PostMapping("/assistant")
+    public ResponseEntity<AssistantChatEngine.AssistantResponse> assistantChat(
+            @RequestBody AssistantChatEngine.AssistantRequest request) {
+        return ResponseEntity.ok(assistantChatEngine.chat(request));
     }
 }

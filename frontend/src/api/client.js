@@ -150,6 +150,7 @@ export const coWriterApi = {
   expandNotes: (payload) => api.post('/cowriter/expand-notes', payload).then((r) => r.data),
   suggestSkills: (payload) => api.post('/cowriter/suggest-skills', payload).then((r) => r.data),
   interviewPrep: (payload) => api.post('/cowriter/interview-prep', payload).then((r) => r.data),
+  assistantChat: (payload) => api.post('/cowriter/assistant', payload).then((r) => r.data),
 };
 
 export const shareApi = {

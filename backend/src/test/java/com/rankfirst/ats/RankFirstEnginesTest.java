@@ -220,5 +220,23 @@ class RankFirstEnginesTest {
         assertFalse(strong.getParsedProfile().getProjects().isEmpty());
         assertEquals("9.1 / 10.0", strong.getParsedProfile().getEducation().get(0).getGpaOrScore());
         assertTrue(strong.getLegacyAtsScore() > garbage.getLegacyAtsScore() + 45);
+
+        // 3. AI Assistant Chat Engine answers resume audit & bullet rewrite accurately
+        LlmAssistantClient llmClient = new LlmAssistantClient(new ObjectMapper());
+        AssistantChatEngine assistant = new AssistantChatEngine(
+                llmClient,
+                new BulletImpactEngine(llmClient),
+                new AiCoWriterEngine(llmClient),
+                new AtsScoringEngine()
+        );
+        var auditChat = assistant.chat(new AssistantChatEngine.AssistantRequest(
+                "Review my live resume score", "master-profile", strong.getParsedProfile(), List.of()));
+        assertNotNull(auditChat.getReply());
+        assertTrue(auditChat.getReply().contains("/100"));
+        assertFalse(auditChat.getQuickPrompts().isEmpty());
+
+        var rewriteChat = assistant.chat(new AssistantChatEngine.AssistantRequest(
+                "Rewrite this bullet: Worked on payment gateway API", "master-profile", strong.getParsedProfile(), List.of()));
+        assertTrue(rewriteChat.getReply().contains("[Insert Metric]"));
     }
 }

@@ -24,6 +24,7 @@ import PublicResumeView from './views/PublicResumeView';
 import AuthModal from './components/AuthModal';
 import InterviewPrepDrawer from './components/InterviewPrepDrawer';
 import AiSettingsModal from './components/AiSettingsModal';
+import AiAssistantWidget from './components/AiAssistantWidget';
 import { DEFAULT_GUEST_PROFILE, EMPTY_BLANK_PROFILE } from './data/defaultProfile';
 import { TEMPLATES_REGISTRY } from './data/templatesRegistry';
 import { authApi, profileApi, templatesApi } from './api/client';
@@ -516,6 +517,17 @@ export default function App() {
         onToast={showToast}
       />
 
+      {/* AI Career Assistant Widget */}
+      <AiAssistantWidget
+        profile={profile}
+        activeView={activeView}
+        user={user}
+        aiConfig={aiConfig}
+        onNavigate={setActiveView}
+        onOpenAiSettings={() => setAiSettingsOpen(true)}
+        onToast={showToast}
+      />
+
       {/* Toast Notification */}
       <AnimatePresence>
         {toast && (
@@ -523,7 +535,7 @@ export default function App() {
             initial={{ opacity: 0, y: 12, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 12 }}
-            className="fixed bottom-5 right-5 z-50 max-w-sm rounded-2xl px-4 py-3 shadow-2xl border bg-[#0F172A]/95 backdrop-blur-xl border-white/15 flex items-center gap-2.5 text-xs"
+            className="fixed bottom-20 right-5 z-50 max-w-sm rounded-2xl px-4 py-3 shadow-2xl border bg-[#0F172A]/95 backdrop-blur-xl border-white/15 flex items-center gap-2.5 text-xs"
           >
             {toast.type === 'error' ? (
               <AlertCircle className="w-4 h-4 text-red-400 shrink-0" />
