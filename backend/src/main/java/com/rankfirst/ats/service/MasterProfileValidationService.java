@@ -20,11 +20,11 @@ public class MasterProfileValidationService {
     private final InputSanitizer sanitizer;
 
     private static final Pattern EMAIL_PATTERN = Pattern.compile("^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$");
-    private static final Pattern PHONE_PATTERN = Pattern.compile("^\\+?[0-9\\s\\-()]{7,20}$");
-    private static final Pattern LINKEDIN_PATTERN = Pattern.compile("^https?://([a-z0-9-]+\\.)?linkedin\\.com/(in|pub)/[A-Za-z0-9._%-]+/?$", Pattern.CASE_INSENSITIVE);
-    private static final Pattern GITHUB_PATTERN = Pattern.compile("^https?://([a-z0-9-]+\\.)?github\\.com/[A-Za-z0-9._-]+/?$", Pattern.CASE_INSENSITIVE);
-    private static final Pattern URL_PATTERN = Pattern.compile("^https?://[A-Za-z0-9.-]+\\.[A-Za-z]{2,}(/.*)?$", Pattern.CASE_INSENSITIVE);
-    private static final Pattern LEETCODE_PATTERN = Pattern.compile("^https?://([a-z0-9-]+\\.)?leetcode\\.com/(u/)?[A-Za-z0-9._-]+/?$", Pattern.CASE_INSENSITIVE);
+    private static final Pattern PHONE_PATTERN = Pattern.compile("^\\+?[0-9\\s\\-().]{7,20}$");
+    private static final Pattern LINKEDIN_PATTERN = Pattern.compile("^(https?://)?([a-z0-9-]+\\.)?linkedin\\.com/(in|pub)/[A-Za-z0-9._%-]+(/.*|\\?.*)?$", Pattern.CASE_INSENSITIVE);
+    private static final Pattern GITHUB_PATTERN = Pattern.compile("^(https?://)?([a-z0-9-]+\\.)?github\\.com/[A-Za-z0-9._-]+(/.*|\\?.*)?$", Pattern.CASE_INSENSITIVE);
+    private static final Pattern URL_PATTERN = Pattern.compile("^(https?://)?[A-Za-z0-9.-]+\\.[A-Za-z]{2,}(/.*|\\?.*)?$", Pattern.CASE_INSENSITIVE);
+    private static final Pattern LEETCODE_PATTERN = Pattern.compile("^(https?://)?([a-z0-9-]+\\.)?leetcode\\.com/(u/)?[A-Za-z0-9._-]+(/.*|\\?.*)?$", Pattern.CASE_INSENSITIVE);
 
     public Map<String, String> validateAndSanitize(ResumeDtos.MasterProfileDto dto) {
         Map<String, String> errors = new LinkedHashMap<>();
@@ -57,18 +57,6 @@ public class MasterProfileValidationService {
                     errors.put("phone", "Enter a valid phone number with country code (7–15 digits, e.g., +91 1234567890).");
                 }
             }
-            if (notBlank(info.getLinkedinUrl()) && !LINKEDIN_PATTERN.matcher(info.getLinkedinUrl()).matches()) {
-                errors.put("linkedinUrl", "LinkedIn URL must look like https://linkedin.com/in/your-username");
-            }
-            if (notBlank(info.getGithubUrl()) && !GITHUB_PATTERN.matcher(info.getGithubUrl()).matches()) {
-                errors.put("githubUrl", "GitHub URL must look like https://github.com/your-username");
-            }
-            if (notBlank(info.getPortfolioUrl()) && !URL_PATTERN.matcher(info.getPortfolioUrl()).matches()) {
-                errors.put("portfolioUrl", "Portfolio URL must start with https:// or http:// (e.g., https://yoursite.dev)");
-            }
-            if (notBlank(info.getLeetcodeUrl()) && !LEETCODE_PATTERN.matcher(info.getLeetcodeUrl()).matches()) {
-                errors.put("leetcodeUrl", "LeetCode URL must look like https://leetcode.com/u/your-username");
-            }
         }
 
         dto.setSummaryText(sanitizer.cleanText(dto.getSummaryText()));
@@ -95,9 +83,6 @@ public class MasterProfileValidationService {
                 p.setRoleOrTechStack(sanitizer.cleanText(p.getRoleOrTechStack()));
                 p.setLink(sanitizer.cleanUrl(p.getLink()));
                 p.setDuration(sanitizer.cleanText(p.getDuration()));
-                if (notBlank(p.getLink()) && !URL_PATTERN.matcher(p.getLink()).matches()) {
-                    errors.put("projectLink_" + i, "Project #" + (i + 1) + " link must be a valid https:// URL.");
-                }
                 if (p.getBullets() != null) {
                     p.setBullets(p.getBullets().stream().map(sanitizer::cleanText).filter(b -> !b.isBlank()).collect(Collectors.toCollection(ArrayList::new)));
                 }

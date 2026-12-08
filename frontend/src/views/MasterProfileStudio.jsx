@@ -99,6 +99,7 @@ export default function MasterProfileStudio({
   const [importing, setImporting] = useState(false);
   const [saving, setSaving] = useState(false);
   const [syncStatus, setSyncStatus] = useState('idle'); // idle | dirty | saving | saved | error
+  const [syncError, setSyncError] = useState('');
   const [enhancerTarget, setEnhancerTarget] = useState(null); // { kind: 'exp'|'proj', itemIdx, bulletIdx, text, techContext }
   const [rewriteData, setRewriteData] = useState(null);
   const [rewriting, setRewriting] = useState(false);
@@ -195,12 +196,14 @@ export default function MasterProfileStudio({
     }
     const timer = setTimeout(async () => {
       setSyncStatus('saving');
+      setSyncError('');
       try {
         await profileApi.save(profile);
         userEditedRef.current = false;
         setSyncStatus('saved');
-      } catch {
+      } catch (err) {
         setSyncStatus('error');
+        setSyncError(extractErrorMessage(err));
       }
     }, 1400);
     return () => clearTimeout(timer);
@@ -570,6 +573,8 @@ export default function MasterProfileStudio({
                       : syncStatus === 'error'
                       ? validation.hasBlockingErrors
                         ? `Fix: ${validation.errors[0]}`
+                        : syncError
+                        ? `Sync failed: ${syncError}`
                         : 'Sync failed — Click to retry'
                       : syncStatus === 'saved'
                       ? 'Real-Time Synced ✓'

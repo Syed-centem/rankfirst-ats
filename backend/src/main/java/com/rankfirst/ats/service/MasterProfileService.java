@@ -61,13 +61,13 @@ public class MasterProfileService {
                 ? dto.getPersonalInfo()
                 : new ResumeDtos.PersonalInfo();
 
-        profile.setHeadline(safeStr(info.getHeadline()));
+        profile.setHeadline(truncate(safeStr(info.getHeadline()), 200));
         profile.setPhone(encryptionService.encrypt(safeStr(info.getPhone())));
-        profile.setLocation(safeStr(info.getLocation()));
-        profile.setLinkedinUrl(safeStr(info.getLinkedinUrl()));
-        profile.setGithubUrl(safeStr(info.getGithubUrl()));
-        profile.setPortfolioUrl(safeStr(info.getPortfolioUrl()));
-        profile.setLeetcodeUrl(safeStr(info.getLeetcodeUrl()));
+        profile.setLocation(truncate(safeStr(info.getLocation()), 120));
+        profile.setLinkedinUrl(truncate(safeStr(info.getLinkedinUrl()), 255));
+        profile.setGithubUrl(truncate(safeStr(info.getGithubUrl()), 255));
+        profile.setPortfolioUrl(truncate(safeStr(info.getPortfolioUrl()), 255));
+        profile.setLeetcodeUrl(truncate(safeStr(info.getLeetcodeUrl()), 255));
         profile.setSummaryText(encryptionService.encrypt(safeStr(dto.getSummaryText())));
         profile.setSkillsJson(encryptionService.encrypt(writeJson(dto.getTechnicalSkills())));
         profile.setEducationJson(encryptionService.encrypt(writeJson(dto.getEducation())));
@@ -129,6 +129,11 @@ public class MasterProfileService {
 
     private String safeStr(String s) {
         return s == null ? "" : s.trim();
+    }
+
+    private String truncate(String s, int maxLen) {
+        if (s == null) return "";
+        return s.length() <= maxLen ? s : s.substring(0, maxLen);
     }
 
     private String writeJson(Object obj) {
