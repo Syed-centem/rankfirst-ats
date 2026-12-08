@@ -1,9 +1,9 @@
 const EMAIL_RE = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
-const PHONE_RE = /^\+?[0-9\s\-()]{7,20}$/;
-const LINKEDIN_RE = /^https?:\/\/([a-z0-9-]+\.)?linkedin\.com\/(in|pub)\/[A-Za-z0-9._%-]+\/?$/i;
-const GITHUB_RE = /^https?:\/\/([a-z0-9-]+\.)?github\.com\/[A-Za-z0-9._-]+\/?$/i;
-const URL_RE = /^https?:\/\/[A-Za-z0-9.-]+\.[A-Za-z]{2,}(\/.*)?$/i;
-const LEETCODE_RE = /^https?:\/\/([a-z0-9-]+\.)?leetcode\.com\/(u\/)?[A-Za-z0-9._-]+\/?$/i;
+const PHONE_RE = /^\+?[0-9\s\-().]{7,20}$/;
+const LINKEDIN_RE = /^(https?:\/\/)?([a-z0-9-]+\.)?linkedin\.com\/(in|pub)\/[A-Za-z0-9._%-]+(\/.*|\?.*)?$/i;
+const GITHUB_RE = /^(https?:\/\/)?([a-z0-9-]+\.)?github\.com\/[A-Za-z0-9._-]+(\/.*|\?.*)?$/i;
+const URL_RE = /^(https?:\/\/)?[A-Za-z0-9.-]+\.[A-Za-z]{2,}(\/.*|\?.*)?$/i;
+const LEETCODE_RE = /^(https?:\/\/)?([a-z0-9-]+\.)?leetcode\.com\/(u\/)?[A-Za-z0-9._-]+(\/.*|\?.*)?$/i;
 
 export function evaluatePasswordStrength(password = '', email = '') {
   const pwd = String(password || '');
@@ -58,28 +58,28 @@ export function validateProfileField(field, value) {
     case 'linkedinUrl':
       if (!v) return { status: 'warn', message: 'Optional, recommended: https://linkedin.com/in/your-username' };
       if (!LINKEDIN_RE.test(v)) {
-        return { status: 'error', message: 'LinkedIn URL must look like https://linkedin.com/in/your-username' };
+        return { status: 'warn', message: 'Tip: LinkedIn URL usually looks like https://linkedin.com/in/your-username' };
       }
       return { status: 'valid', message: 'Correctly entered LinkedIn profile URL' };
 
     case 'githubUrl':
       if (!v) return { status: 'warn', message: 'Optional, recommended for tech roles: https://github.com/your-username' };
       if (!GITHUB_RE.test(v)) {
-        return { status: 'error', message: 'GitHub URL must look like https://github.com/your-username' };
+        return { status: 'warn', message: 'Tip: GitHub URL usually looks like https://github.com/your-username' };
       }
       return { status: 'valid', message: 'Correctly entered GitHub profile URL' };
 
     case 'portfolioUrl':
       if (!v) return { status: 'neutral', message: '' };
       if (!URL_RE.test(v)) {
-        return { status: 'error', message: 'Portfolio URL must start with https:// or http:// (e.g., https://yoursite.dev)' };
+        return { status: 'warn', message: 'Tip: Portfolio URL should look like https://yoursite.dev' };
       }
       return { status: 'valid', message: 'Valid Portfolio URL' };
 
     case 'leetcodeUrl':
       if (!v) return { status: 'neutral', message: '' };
       if (!LEETCODE_RE.test(v)) {
-        return { status: 'error', message: 'LeetCode URL must look like https://leetcode.com/u/your-username' };
+        return { status: 'warn', message: 'Tip: LeetCode URL usually looks like https://leetcode.com/u/your-username' };
       }
       return { status: 'valid', message: 'Correctly entered LeetCode URL' };
 

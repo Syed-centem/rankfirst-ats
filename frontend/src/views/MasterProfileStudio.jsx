@@ -538,12 +538,28 @@ export default function MasterProfileStudio({
               </span>
               <div className="flex items-center gap-2">
                 {user && (
-                  <span
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (validation.hasBlockingErrors) {
+                        setActiveTab('personal');
+                        onToast?.(validation.errors[0], 'error');
+                      } else if (syncStatus === 'error') {
+                        handleSaveToDb();
+                      }
+                    }}
+                    title={
+                      validation.hasBlockingErrors
+                        ? validation.errors.join(' | ')
+                        : syncStatus === 'error'
+                        ? 'Click to retry MySQL save'
+                        : ''
+                    }
                     className={`font-mono text-[10px] px-2 py-0.5 rounded-full border ${
                       syncStatus === 'saving'
                         ? 'bg-indigo-500/15 text-indigo-300 border-indigo-500/30'
                         : syncStatus === 'error'
-                        ? 'bg-red-500/15 text-red-300 border-red-500/30'
+                        ? 'bg-red-500/15 text-red-300 border-red-500/30 cursor-pointer hover:bg-red-500/25'
                         : syncStatus === 'saved'
                         ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
                         : 'bg-slate-800 text-slate-400 border-white/10'
@@ -552,11 +568,13 @@ export default function MasterProfileStudio({
                     {syncStatus === 'saving'
                       ? 'Auto-saving...'
                       : syncStatus === 'error'
-                      ? 'Fix errors to sync'
+                      ? validation.hasBlockingErrors
+                        ? `Fix: ${validation.errors[0]}`
+                        : 'Sync failed — Click to retry'
                       : syncStatus === 'saved'
                       ? 'Real-Time Synced ✓'
                       : 'Real-Time Builder'}
-                  </span>
+                  </button>
                 )}
                 <span className="font-mono font-bold text-emerald-400">{completeness}%</span>
               </div>
