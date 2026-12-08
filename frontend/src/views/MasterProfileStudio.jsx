@@ -1135,7 +1135,7 @@ export default function MasterProfileStudio({
               <div>
                 <div className="text-xs font-bold text-white mb-2">Certifications</div>
                 {(profile.certifications || []).map((c, idx) => (
-                  <div key={idx} className="grid sm:grid-cols-3 gap-2 mb-2">
+                  <div key={idx} className="grid sm:grid-cols-[1fr_1fr_110px_auto] gap-2 mb-2 items-center">
                     <input
                       placeholder="Certification Name"
                       value={c.name || ''}
@@ -1166,6 +1166,20 @@ export default function MasterProfileStudio({
                       }}
                       className="bg-slate-900 border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-white"
                     />
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setProfile((p) => ({
+                          ...p,
+                          certifications: p.certifications.filter((_, i) => i !== idx),
+                        }))
+                      }
+                      aria-label="Delete certification"
+                      title="Delete certification"
+                      className="p-1.5 rounded-lg text-rose-400 hover:bg-rose-500/15 hover:text-rose-300 transition justify-self-start sm:justify-self-auto"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
                   </div>
                 ))}
                 <button
