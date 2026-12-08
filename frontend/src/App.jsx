@@ -34,7 +34,7 @@ const NAV_ITEMS = [
   { id: 'master-profile', label: 'Master Profile', icon: UserCheck },
   { id: 'jd-studio', label: 'JD Gap & Consent', icon: Target },
   { id: 'templates', label: '100 ATS Templates', icon: LayoutGrid },
-  { id: 'vault', label: 'Resume Vault', icon: FolderArchive },
+  { id: 'vault', label: 'Resume Storage', icon: FolderArchive },
   { id: 'kanban', label: 'Job Tracker', icon: Kanban },
 ];
 
@@ -82,6 +82,7 @@ export default function App() {
   const [welcomeBanner, setWelcomeBanner] = useState(null);
   const [toast, setToast] = useState(null);
   const [vaultRefreshKey, setVaultRefreshKey] = useState(0);
+  const [editingStoredResume, setEditingStoredResume] = useState(null);
   const [prepModal, setPrepModal] = useState({ open: false, jdMeta: null, missingKeywords: [] });
   const [aiSettingsOpen, setAiSettingsOpen] = useState(false);
   const [aiConfig, setAiConfig] = useState(() => ({
@@ -181,6 +182,38 @@ export default function App() {
     if (matchingTpl) setSelectedTemplate(matchingTpl);
     setActiveView('jd-studio');
     showToast(`Loaded "${version.versionTitle}" into JD Studio`, 'success');
+  };
+
+  const handleModifyStoredResume = (item) => {
+    if (item?.profileData) {
+      setProfile(JSON.parse(JSON.stringify(item.profileData)));
+    }
+    const matchingTpl = templates.find(
+      (t) => t.id === item.templateId || t.templateCode === item.templateCode
+    );
+    if (matchingTpl) setSelectedTemplate(matchingTpl);
+    setEditingStoredResume({
+      id: item.id,
+      title: item.title,
+      resumeType: item.resumeType,
+    });
+    setActiveView('master-profile');
+    showToast(`Opened "${item.title}" in Master Profile Studio for editing`, 'success');
+  };
+
+  const handleModifyVaultVersion = (version) => {
+    if (version?.tailoredContent) {
+      setProfile((prev) => ({
+        ...prev,
+        ...version.tailoredContent,
+        targetRole: version.targetJobTitle || prev?.targetRole || 'Software Engineer',
+      }));
+    }
+    const matchingTpl = templates.find((t) => t.id === version.templateId);
+    if (matchingTpl) setSelectedTemplate(matchingTpl);
+    setEditingStoredResume(null);
+    setActiveView('master-profile');
+    showToast(`Loaded "${version.versionTitle}" into Master Profile Studio`, 'success');
   };
 
   const userInitials = user?.fullName
@@ -401,6 +434,10 @@ export default function App() {
                 paperConfig={paperConfig}
                 onPaperConfigChange={setPaperConfig}
                 onOpenInterviewPrep={() => setPrepModal({ open: true, jdMeta: null, missingKeywords: [] })}
+                editingStoredResume={editingStoredResume}
+                onEditingStoredResumeChange={setEditingStoredResume}
+                onStoredResumeSaved={() => setVaultRefreshKey((k) => k + 1)}
+                onOpenStorage={() => setActiveView('vault')}
               />
             )}
             {activeView === 'jd-studio' && (
@@ -437,6 +474,10 @@ export default function App() {
                 onToast={showToast}
                 refreshKey={vaultRefreshKey}
                 onLoadIntoStudio={handleLoadFromVault}
+                onModifyStoredResume={handleModifyStoredResume}
+                onModifyVaultVersion={handleModifyVaultVersion}
+                templates={templates}
+                onCreateNewResume={() => setActiveView('master-profile')}
               />
             )}
             {activeView === 'kanban' && (

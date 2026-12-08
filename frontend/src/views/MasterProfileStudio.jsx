@@ -26,6 +26,8 @@ import {
   RotateCcw,
   CopyPlus,
   GripVertical,
+  BookmarkPlus,
+  FolderArchive,
 } from 'lucide-react';
 import LivePaperCanvas from '../components/LivePaperCanvas';
 import LiveScoreBanner from '../components/LiveScoreBanner';
@@ -34,6 +36,7 @@ import DiffViewer from '../components/DiffViewer';
 import { rescueApi, profileApi, advisorApi, extractErrorMessage } from '../api/client';
 import { profileToTailoredContent, EMPTY_BLANK_PROFILE } from '../data/defaultProfile';
 import { validateMasterProfile } from '../utils/validation';
+import { RESUME_TYPES, saveStoredResume } from '../utils/resumeStorage';
 
 const TABS = [
   { id: 'personal', label: 'Personal', icon: User },
@@ -94,6 +97,10 @@ export default function MasterProfileStudio({
   paperConfig,
   onPaperConfigChange,
   onOpenInterviewPrep,
+  editingStoredResume,
+  onEditingStoredResumeChange,
+  onStoredResumeSaved,
+  onOpenStorage,
 }) {
   const [activeTab, setActiveTab] = useState('personal');
   const [importing, setImporting] = useState(false);
@@ -111,6 +118,9 @@ export default function MasterProfileStudio({
   const [coWriterTarget, setCoWriterTarget] = useState(null); // { kind, idx } for notes insertion
 
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [storageModalOpen, setStorageModalOpen] = useState(false);
+  const [storageTitle, setStorageTitle] = useState('');
+  const [storageType, setStorageType] = useState(RESUME_TYPES[0]);
   const [snapshots, setSnapshots] = useState(() => {
     try {
       const raw = localStorage.getItem('rf_profile_snapshots');
@@ -246,6 +256,48 @@ export default function MasterProfileStudio({
     } finally {
       setImporting(false);
     }
+  };
+
+  const openStorageModal = () => {
+    setStorageTitle(
+      editingStoredResume?.title ||
+        profile?.personalInfo?.headline ||
+        profile?.targetRole ||
+        `${profile?.personalInfo?.fullName || 'My'} Resume`
+    );
+    setStorageType(editingStoredResume?.resumeType || RESUME_TYPES[0]);
+    setStorageModalOpen(true);
+  };
+
+  const handleSaveToStorage = (asNewCopy = false) => {
+    const cleanTitle =
+      storageTitle.trim() ||
+      profile?.personalInfo?.headline ||
+      profile?.targetRole ||
+      'Saved Resume';
+    const { savedItem } = saveStoredResume({
+      id: asNewCopy ? null : editingStoredResume?.id || null,
+      title: cleanTitle,
+      resumeType: storageType,
+      targetRole: profile?.targetRole || profile?.personalInfo?.headline || '',
+      templateId: selectedTemplate?.id || null,
+      templateCode: selectedTemplate?.templateCode || 'TPL-01',
+      templateName: selectedTemplate?.name || 'Classic ATS',
+      profileData: profile,
+    });
+    onEditingStoredResumeChange?.({
+      id: savedItem.id,
+      title: savedItem.title,
+      resumeType: savedItem.resumeType,
+    });
+    onStoredResumeSaved?.();
+    setStorageModalOpen(false);
+    onToast?.(
+      asNewCopy || !editingStoredResume
+        ? `Saved "${savedItem.title}" (${savedItem.resumeType}) to Resume Storage!`
+        : `Updated "${savedItem.title}" in Resume Storage!`,
+      'success'
+    );
   };
 
   const handleSaveToDb = async () => {
@@ -455,6 +507,15 @@ export default function MasterProfileStudio({
               </button>
               <button
                 type="button"
+                onClick={openStorageModal}
+                className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white inline-flex items-center gap-1.5 transition shadow-sm shadow-emerald-600/30"
+                title="Save this created resume by type into Resume Storage"
+              >
+                <BookmarkPlus className="w-3.5 h-3.5" />
+                {editingStoredResume ? 'Update Storage' : 'Save to Storage'}
+              </button>
+              <button
+                type="button"
                 disabled={saving}
                 onClick={handleSaveToDb}
                 className="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-bold text-white inline-flex items-center gap-1.5 transition shadow-sm shadow-indigo-600/30"
@@ -464,6 +525,44 @@ export default function MasterProfileStudio({
               </button>
             </div>
           </div>
+
+          {editingStoredResume && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs">
+              <div className="flex items-center gap-2 text-emerald-200">
+                <FolderArchive className="w-4 h-4 text-emerald-400 shrink-0" />
+                <span>
+                  Modifying stored resume: <strong className="text-white">{editingStoredResume.title}</strong>{' '}
+                  <span className="ml-1 px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/30 font-mono text-[10px]">
+                    {editingStoredResume.resumeType}
+                  </span>
+                </span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={openStorageModal}
+                  className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold"
+                >
+                  Save Changes
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onOpenStorage?.()}
+                  className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-semibold"
+                >
+                  Open Storage
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onEditingStoredResumeChange?.(null)}
+                  className="px-2 py-1 rounded-lg text-slate-400 hover:text-white text-[11px]"
+                  title="Stop editing this stored copy"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+          )}
 
           {/* 1-Click Role Clones Strip */}
           <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-white/10">
@@ -1442,6 +1541,103 @@ export default function MasterProfileStudio({
         onAddSkill={handleCoWriterAddSkill}
         onToast={onToast}
       />
+
+      {/* Save to Resume Storage Modal */}
+      <AnimatePresence>
+        {storageModalOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setStorageModalOpen(false)}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-sm"
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.96, y: 10 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.96, y: 10 }}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-md rounded-2xl border border-white/15 bg-[#0B1221] p-6 shadow-2xl space-y-4"
+            >
+              <div className="flex items-center justify-between">
+                <h3 className="text-base font-bold text-white flex items-center gap-2">
+                  <BookmarkPlus className="w-4 h-4 text-emerald-400" />
+                  {editingStoredResume ? 'Update Resume in Storage' : 'Save Resume to Storage'}
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setStorageModalOpen(false)}
+                  className="text-slate-400 hover:text-white p-1"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="space-y-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-300 mb-1">
+                    Resume Name
+                  </label>
+                  <input
+                    value={storageTitle}
+                    onChange={(e) => setStorageTitle(e.target.value)}
+                    placeholder="e.g., Java Full Stack — Product MNC"
+                    className="w-full rounded-xl border border-white/10 bg-slate-900 px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                    Resume Type / Category
+                  </label>
+                  <div className="flex flex-wrap gap-1.5 mb-2">
+                    {RESUME_TYPES.map((typeOption) => (
+                      <button
+                        key={typeOption}
+                        type="button"
+                        onClick={() => setStorageType(typeOption)}
+                        className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition ${
+                          storageType === typeOption
+                            ? 'bg-emerald-500/20 border-emerald-400 text-emerald-300'
+                            : 'bg-slate-900 border-white/10 text-slate-300 hover:border-white/25'
+                        }`}
+                      >
+                        {typeOption}
+                      </button>
+                    ))}
+                  </div>
+                  <input
+                    value={storageType}
+                    onChange={(e) => setStorageType(e.target.value)}
+                    placeholder="Or enter custom resume type..."
+                    className="w-full rounded-xl border border-white/10 bg-slate-900 px-3 py-1.5 text-xs text-slate-200 focus:border-emerald-500 focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-white/10">
+                {editingStoredResume && (
+                  <button
+                    type="button"
+                    onClick={() => handleSaveToStorage(true)}
+                    className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/10 text-xs font-semibold text-slate-200"
+                  >
+                    Save as New Copy
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => handleSaveToStorage(false)}
+                  className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white inline-flex items-center gap-1.5"
+                >
+                  <BookmarkPlus className="w-3.5 h-3.5" />
+                  {editingStoredResume ? 'Update Existing' : 'Save to Storage'}
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
