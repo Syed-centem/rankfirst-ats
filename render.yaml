@@ -1,9 +1,3 @@
-databases:
-  - name: rankfirst-ats-db
-    databaseName: rankfirst_ats_db
-    user: rankfirst
-    plan: free
-
 services:
   - type: web
     name: rankfirst-ats
@@ -13,9 +7,9 @@ services:
     healthCheckPath: /api/templates
     envVars:
       - key: DATABASE_URL
-        fromDatabase:
-          name: rankfirst-ats-db
-          property: connectionString
+        sync: false
+      - key: DB_SCHEMA
+        value: rankfirst_ats
       - key: JWT_SECRET
         generateValue: true
       - key: ENCRYPTION_KEY
