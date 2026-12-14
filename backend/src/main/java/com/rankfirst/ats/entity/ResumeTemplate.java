@@ -36,7 +36,6 @@ public class ResumeTemplate {
     @Column(nullable = false, length = 30)
     private String accentColor;
 
-    @Lob
     @Column(columnDefinition = "TEXT")
     private String layoutConfigJson;
 

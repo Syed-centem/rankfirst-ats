@@ -37,11 +37,9 @@ public class JobApplication {
     @Column(length = 180)
     private String resumeVersionTitle;
 
-    @Lob
     @Column(columnDefinition = "TEXT")
     private String coverLetterText;
 
-    @Lob
     @Column(columnDefinition = "TEXT")
     private String notes;
 

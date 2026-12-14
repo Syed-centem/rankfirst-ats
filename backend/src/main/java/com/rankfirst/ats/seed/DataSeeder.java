@@ -33,7 +33,10 @@ public class DataSeeder implements CommandLineRunner {
         try {
             jdbcTemplate.execute("ALTER TABLE master_profiles MODIFY COLUMN phone VARCHAR(512)");
         } catch (Exception ignored) {
-            // Column may already be expanded or running against an incompatible embedded dialect in unit tests
+        }
+        try {
+            jdbcTemplate.execute("ALTER TABLE master_profiles ALTER COLUMN phone TYPE VARCHAR(512)");
+        } catch (Exception ignored) {
         }
     }
 

@@ -21,19 +21,15 @@ public class RoleGuide {
     @Column(nullable = false, length = 50)
     private String experienceLevel;
 
-    @Lob
     @Column(columnDefinition = "TEXT")
     private String recommendedSectionOrderJson;
 
-    @Lob
     @Column(columnDefinition = "TEXT")
     private String mustHaveKeywordsJson;
 
-    @Lob
     @Column(columnDefinition = "TEXT")
     private String actionVerbsJson;
 
-    @Lob
     @Column(columnDefinition = "TEXT")
     private String bulletTemplatesJson;
 }

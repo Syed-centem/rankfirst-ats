@@ -32,12 +32,10 @@ public class SharedResume {
     @Builder.Default
     private String templateCode = "TPL-001";
 
-    @Lob
-    @Column(columnDefinition = "LONGTEXT")
+    @Column(columnDefinition = "TEXT")
     private String templateConfigJson;
 
-    @Lob
-    @Column(columnDefinition = "LONGTEXT")
+    @Column(columnDefinition = "TEXT")
     private String contentJson;
 
     @Column(nullable = false)

@@ -37,16 +37,13 @@ public class TailoredResumeVersion {
     @Builder.Default
     private String jobDescriptionSource = "TEXT";
 
-    @Lob
-    @Column(columnDefinition = "LONGTEXT")
+    @Column(columnDefinition = "TEXT")
     private String jobDescriptionText;
 
-    @Lob
-    @Column(columnDefinition = "LONGTEXT")
+    @Column(columnDefinition = "TEXT")
     private String tailoredContentJson;
 
-    @Lob
-    @Column(columnDefinition = "LONGTEXT")
+    @Column(columnDefinition = "TEXT")
     private String missingGapDecisionsJson;
 
     @Column(nullable = false)
